@@ -1,0 +1,17 @@
+load("@rules_rust//rust:defs.bzl", "rust_binary")
+load(":defs.bzl", "skel_test")
+
+rust_binary(
+    name = "skel",
+    srcs = glob(["src/*.rs"]),
+    compile_data = ["src/page.html"],
+    visibility = ["//visibility:public"],
+)
+
+skel_test(
+    name = "examples_test",
+    srcs = [
+        "examples/app.skel",
+        "examples/orders.skel",
+    ],
+)

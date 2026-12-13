@@ -1,0 +1,97 @@
+// The Orders service: paying for and cancelling an order.
+// app.skel is the client that calls it.
+
+type OrderId
+type UserId
+type Money
+
+type State = Draft | Paid | Shipped | Cancelled
+  transitions { Draft -> Paid | Cancelled, Paid -> Shipped | Cancelled }
+
+type Order {
+  id: OrderId
+  buyer: UserId
+  state: State
+  total: Money
+  charge: ChargeId?      // set once the bank accepted the charge
+  updatedAt: Time
+}
+
+type ChargeId
+type Refund = Refunded | NothingToRefund
+type Event = OrderPaid | OrderCancelled(refund: Refund)
+
+error NotFound, NotYours, Declined, Unavailable, TooLate
+
+const refundWindow = 14d
+
+store Db {
+  fn order(id: OrderId) -> Order?
+  fn put(order: Order)
+}
+
+actor Bank {
+  fn charge(buyer: UserId, total: Money) -> ChargeId ! Declined, Unavailable
+  fn refund(charge: ChargeId) ! Unavailable
+}
+
+actor Bus {
+  fn publish(id: OrderId, event: Event)
+}
+
+fn now() -> Time
+
+service Orders {
+  entry fn pay(id: OrderId, caller: UserId) -> State ! NotFound, NotYours, Declined, Unavailable {
+    let Some(seen) = Db.order(id) else { fail NotFound }
+    if seen.buyer != caller { fail NotYours }
+    if seen.state != Draft { return seen.state }
+    let charge = Bank.charge(seen.buyer, seen.total)?
+    atomic Db {
+      let Some(order) = Db.order(id) else { fail NotFound }
+      match order.state {
+        Draft => markPaid(order, charge)
+        Paid | Shipped | Cancelled => {
+          note "someone else moved the order while the bank was charging; the charge is refunded by the nightly sweep"
+          return order.state
+        }
+      }
+    }
+    Bus.publish(id, OrderPaid)
+    return order.state
+  }
+
+  fn markPaid(mut order: Order, charge: ChargeId) where order.state in Draft {
+    order.state = Paid
+    order.charge = charge
+    order.updatedAt = now()
+    Db.put(order)
+  }
+
+  entry fn cancel(id: OrderId, caller: UserId) -> Refund ! NotFound, NotYours, TooLate {
+    atomic Db {
+      let Some(order) = Db.order(id) else { fail NotFound }
+      if order.buyer != caller { fail NotYours }
+      match order.state {
+        Cancelled => return NothingToRefund
+        Shipped => fail TooLate
+        Paid => if now() - order.updatedAt > refundWindow { fail TooLate }
+        Draft => {}
+      }
+      order.state = Cancelled
+      order.updatedAt = now()
+      Db.put(order)
+    }
+    let refund = refundOf(order)
+    Bus.publish(id, OrderCancelled(refund))
+    return refund
+  }
+
+  fn refundOf(order: Order) -> Refund {
+    let Some(charge) = order.charge else { return NothingToRefund }
+    Bank.refund(charge) catch {
+      Unavailable => note "counted; the nightly sweep refunds charges of cancelled orders"
+    }
+    return Refunded
+  }
+}

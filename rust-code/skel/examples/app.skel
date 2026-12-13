@@ -1,0 +1,25 @@
+// The app's checkout screen, end to end with the Orders service.
+// Diagram: skel seq app.skel App.tapPay
+
+import "orders.skel"
+
+type Screen = Receipt(state: State) | CardDeclined | TryAgain | OrderGone
+
+client App {
+  entry fn tapPay(id: OrderId, me: UserId) -> Screen {
+    let state = Orders.pay(id, me) catch {
+      Declined => return CardDeclined
+      Unavailable => return TryAgain
+      NotFound | NotYours => return OrderGone
+    }
+    return Receipt(state)
+  }
+
+  entry fn tapCancel(id: OrderId, me: UserId) -> Screen {
+    Orders.cancel(id, me) catch {
+      TooLate => note "the button is hidden once the order ships; shown again as a toast"
+      NotFound | NotYours => return OrderGone
+    }
+    return Receipt(Cancelled)
+  }
+}
