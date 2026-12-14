@@ -6,6 +6,7 @@ rust_binary(
     srcs = glob(["src/*.rs"]),
     compile_data = ["src/page.html"],
     visibility = ["//visibility:public"],
+    deps = ["@crates//:serde_json"],
 )
 
 skel_test(
@@ -13,5 +14,6 @@ skel_test(
     srcs = [
         "examples/app.skel",
         "examples/orders.skel",
+        "examples/player.skel",
     ],
 )

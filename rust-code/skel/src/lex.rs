@@ -1,4 +1,4 @@
-#[derive(Clone, Copy, Debug, Default, PartialEq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub struct Span {
     pub file: usize,
     pub lo: usize,
@@ -95,7 +95,7 @@ pub fn line_col(src: &str, offset: usize) -> (usize, usize) {
     (line, col)
 }
 
-const KEYWORDS: [&str; 26] = [
+pub const KEYWORDS: [&str; 35] = [
     "import",
     "client",
     "service",
@@ -122,6 +122,15 @@ const KEYWORDS: [&str; 26] = [
     "transitions",
     "true",
     "false",
+    "per",
+    "var",
+    "saved",
+    "spawn",
+    "every",
+    "loop",
+    "wait",
+    "guard",
+    "open",
 ];
 
 const SYMBOLS: [&str; 27] = [

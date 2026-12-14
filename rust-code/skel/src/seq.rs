@@ -3,6 +3,7 @@ use crate::lex::{self, Span};
 
 pub struct Diagram<'a> {
     entry: &'a str,
+    every: Option<String>,
     at: At,
     lanes: Vec<(&'a str, &'static str)>,
     steps: Vec<Step<'a>>,
@@ -27,6 +28,7 @@ pub fn sequence<'a>(
         owner,
         stack: vec![root],
         lanes: vec![me],
+        spawning: None,
     };
     let (decl, body) = seq
         .find(owner, name)
@@ -35,6 +37,7 @@ pub fn sequence<'a>(
             format!("no fn {entry} with a body (a fn inside a component is Component.fn)")
         })?;
     let at = seq.at(decl.sig.span);
+    let every = decl.sig.every.as_ref().map(|every| seq.text(every.span));
     let steps = seq.block(body);
     let lanes = seq
         .lanes
@@ -43,6 +46,7 @@ pub fn sequence<'a>(
         .collect();
     Ok(Diagram {
         entry,
+        every,
         at,
         lanes,
         steps,
@@ -52,6 +56,10 @@ pub fn sequence<'a>(
 impl Diagram<'_> {
     pub fn declared(&self) -> (usize, usize) {
         (self.at.file, self.at.line)
+    }
+
+    pub fn every(&self) -> Option<&str> {
+        self.every.as_deref()
     }
 
     pub fn mermaid(&self) -> String {
@@ -105,6 +113,7 @@ enum Step<'a> {
         to: &'a str,
         name: &'a str,
         args: Vec<String>,
+        detached: bool,
         at: At,
         def: Option<At>,
         reply: Reply<'a>,
@@ -112,6 +121,7 @@ enum Step<'a> {
     Helper {
         lane: &'a str,
         name: &'a str,
+        detached: bool,
         at: At,
         def: At,
         steps: Vec<Step<'a>>,
@@ -176,6 +186,7 @@ struct Seq<'a> {
     owner: &'a str,
     stack: Vec<Frame<'a>>,
     lanes: Vec<&'a str>,
+    spawning: Option<Span>,
 }
 
 impl<'a> Seq<'a> {
@@ -202,13 +213,14 @@ impl<'a> Seq<'a> {
                     ..
                 } => {
                     out.extend(self.expr(value));
-                    let label = format!("not {}", self.text(pat.span()));
+                    let label =
+                        format!("{} is not {}", self.text(value.span), self.text(pat.span()));
                     let steps = self.block(otherwise.as_deref().unwrap_or(&[]));
                     out.extend(self.group(Group::Else, String::new(), at, vec![(label, steps)]));
                 }
                 Stmt::Assign { target, value, .. } => {
                     out.extend(self.expr(value));
-                    if matches!(value.kind, ExprKind::Name(_)) {
+                    if matches!(value.kind, ExprKind::Name(_)) || self.is_state(target) {
                         let text =
                             format!("{} = {}", self.text(target.span), self.text(value.span));
                         out.push(Step::Note {
@@ -236,19 +248,32 @@ impl<'a> Seq<'a> {
                     out.extend(self.group(Group::If, label, at, branches));
                 }
                 Stmt::Match {
-                    scrutinee, arms, ..
+                    scrutinee,
+                    arms,
+                    span,
                 } => {
                     out.extend(self.expr(scrutinee));
-                    let branches = arms
+                    let mut branches: Vec<(String, Vec<Step<'a>>)> = arms
                         .iter()
                         .map(|arm| {
-                            let pats: Vec<String> =
-                                arm.pats.iter().map(|pat| self.text(pat.span())).collect();
+                            let shown = |pat: &Pat| match pat {
+                                Pat::Wild(_) => "_".to_string(),
+                                pat => self.text(pat.span()),
+                            };
+                            let pats: Vec<String> = arm.pats.iter().map(shown).collect();
                             (pats.join(" | "), self.block(&arm.body))
                         })
                         .collect();
                     let subject = self.text(scrutinee.span);
-                    out.extend(self.group(Group::Match, subject, at, branches));
+                    let otherwise = arms.get(1).and_then(|arm| arm.pats.first());
+                    if matches!(otherwise, Some(Pat::Wild(wild)) if wild == span) {
+                        let label = format!("{subject} is {}", branches[0].0);
+                        branches[1].0 = format!("not ({label})");
+                        branches[0].0 = label.clone();
+                        out.extend(self.group(Group::If, label, at, branches));
+                    } else {
+                        out.extend(self.group(Group::Match, subject, at, branches));
+                    }
                 }
                 Stmt::For {
                     pat, iter, body, ..
@@ -278,6 +303,23 @@ impl<'a> Seq<'a> {
                     text: flat(text),
                     at,
                 }),
+                Stmt::Loop { body, .. } => {
+                    let branches = vec![("forever".to_string(), self.block(body))];
+                    out.extend(self.group(Group::For, String::new(), at, branches));
+                }
+                Stmt::Wait { length, .. } => out.push(Step::Note {
+                    lane: self.me,
+                    text: format!("wait {}", self.text(length.span)),
+                    at,
+                }),
+                Stmt::Spawn(expr) => {
+                    self.spawning = Some(match &expr.kind {
+                        ExprKind::Catch(call, _) => call.span,
+                        _ => expr.span,
+                    });
+                    out.extend(self.expr(expr));
+                    self.spawning = None;
+                }
                 Stmt::Expr(expr) => out.extend(self.expr(expr)),
             }
         }
@@ -298,19 +340,27 @@ impl<'a> Seq<'a> {
             ExprKind::Field(inner, _) | ExprKind::Not(inner) | ExprKind::Try(inner) => {
                 out.extend(self.expr(inner))
             }
-            ExprKind::Index(left, right) | ExprKind::Binary(_, left, right) => {
+            ExprKind::Index(left, right)
+            | ExprKind::Binary(_, left, right)
+            | ExprKind::Filter {
+                list: left,
+                cond: right,
+                ..
+            } => {
                 out.extend(self.expr(left));
                 out.extend(self.expr(right));
             }
-            ExprKind::List(items) | ExprKind::Tuple(items) => {
+            ExprKind::Str(items) | ExprKind::List(items) | ExprKind::Tuple(items) => {
                 out.extend(items.iter().flat_map(|item| self.expr(item)))
             }
             ExprKind::Record { fields, .. } => {
                 out.extend(fields.iter().flat_map(|(_, value)| self.expr(value)))
             }
-            ExprKind::Call { callee, args } => {
-                out.extend(args.iter().flat_map(|arg| self.expr(arg)));
-                out.extend(self.call(callee, args, self.at(expr.span)));
+            ExprKind::Call { callee, on, args } => {
+                let detached = self.spawning == Some(expr.span);
+                let inputs = on.iter().map(|on| &**on).chain(args);
+                out.extend(inputs.flat_map(|input| self.expr(input)));
+                out.extend(self.call(callee, args, self.at(expr.span), detached));
             }
             ExprKind::Catch(inner, arms) => {
                 out.extend(self.expr(inner));
@@ -330,12 +380,25 @@ impl<'a> Seq<'a> {
             }
             ExprKind::Int
             | ExprKind::Dur
-            | ExprKind::Str
             | ExprKind::Bool
             | ExprKind::Var(_)
             | ExprKind::Name(_) => {}
         }
         out
+    }
+
+    fn is_state(&self, target: &Expr) -> bool {
+        let whole = match &target.kind {
+            ExprKind::Index(base, _) => base,
+            _ => target,
+        };
+        let fields = self
+            .file
+            .actors
+            .iter()
+            .filter(|actor| actor.name == self.owner);
+        let mut fields = fields.flat_map(|actor| &actor.fields);
+        path_of(whole).is_some_and(|path| fields.any(|field| field.name == path[0]))
     }
 
     fn text(&self, span: Span) -> String {
@@ -377,7 +440,13 @@ impl<'a> Seq<'a> {
         }
     }
 
-    fn call(&mut self, callee: &'a Callee, args: &'a [Expr], at: At) -> Vec<Step<'a>> {
+    fn call(
+        &mut self,
+        callee: &'a Callee,
+        args: &'a [Expr],
+        at: At,
+        detached: bool,
+    ) -> Vec<Step<'a>> {
         let (owner, name, remote) = match callee {
             Callee::Method(actor, method) => (actor.as_str(), method.as_str(), true),
             Callee::Fn(name) if self.find(self.owner, name).is_some() => {
@@ -405,7 +474,7 @@ impl<'a> Seq<'a> {
                 self.stack.push(Frame {
                     owner,
                     name,
-                    caller: remote.then_some(from),
+                    caller: (remote && !detached).then_some(from),
                 });
                 let steps = self.block(body);
                 self.stack.pop();
@@ -420,6 +489,7 @@ impl<'a> Seq<'a> {
                 to: owner,
                 name,
                 args: args.iter().map(|arg| self.text(arg.span)).collect(),
+                detached,
                 at,
                 def,
                 reply: match (inner, decl) {
@@ -434,6 +504,7 @@ impl<'a> Seq<'a> {
             (false, Some(steps), Some(def)) if !steps.is_empty() => Step::Helper {
                 lane: from,
                 name,
+                detached,
                 at,
                 def,
                 steps,
@@ -470,12 +541,14 @@ fn mermaid(steps: &[Step], depth: usize, out: &mut String) {
                 to,
                 name,
                 args,
+                detached,
                 reply,
                 ..
             } => {
                 let args: Vec<String> = args.iter().map(|arg| clean(arg)).collect();
+                let arrow = if *detached { "-)" } else { "->>" };
                 out.push_str(&format!(
-                    "{pad}{from}->>{to}: {name}({})\n",
+                    "{pad}{from}{arrow}{to}: {name}({})\n",
                     args.join(", ")
                 ));
                 match reply {
@@ -483,14 +556,21 @@ fn mermaid(steps: &[Step], depth: usize, out: &mut String) {
                     Reply::Again => out.push_str(&format!("{pad}Note over {from}: {name} again\n")),
                     Reply::Body { result, steps } => {
                         mermaid(steps, depth, out);
-                        out.push_str(&format!("{pad}{to}-->>{from}: {result}\n"));
+                        if !detached {
+                            out.push_str(&format!("{pad}{to}-->>{from}: {result}\n"));
+                        }
                     }
                 }
             }
             Step::Helper {
-                lane, name, steps, ..
+                lane,
+                name,
+                detached,
+                steps,
+                ..
             } => {
-                out.push_str(&format!("{pad}Note over {lane}: {name}\n"));
+                let spawn = if *detached { "spawn " } else { "" };
+                out.push_str(&format!("{pad}Note over {lane}: {spawn}{name}\n"));
                 mermaid(steps, depth, out);
             }
             Step::Note { lane, text, .. } => {
@@ -562,6 +642,7 @@ fn json(steps: &[Step]) -> String {
                 to,
                 name,
                 args,
+                detached,
                 at,
                 def,
                 reply,
@@ -575,7 +656,7 @@ fn json(steps: &[Step]) -> String {
                     }
                 };
                 format!(
-                    "{{\"t\":\"call\",\"from\":{},\"to\":{},\"name\":{},\"args\":[{}],{},\"def\":{},\"reply\":{reply}}}",
+                    "{{\"t\":\"call\",\"from\":{},\"to\":{},\"name\":{},\"args\":[{}],\"detached\":{detached},{},\"def\":{},\"reply\":{reply}}}",
                     quote(from),
                     quote(to),
                     quote(name),
@@ -587,11 +668,12 @@ fn json(steps: &[Step]) -> String {
             Step::Helper {
                 lane,
                 name,
+                detached,
                 at,
                 def,
                 steps,
             } => format!(
-                "{{\"t\":\"helper\",\"lane\":{},\"name\":{},{},\"def\":{{{}}},\"steps\":{}}}",
+                "{{\"t\":\"helper\",\"lane\":{},\"name\":{},\"detached\":{detached},{},\"def\":{{{}}},\"steps\":{}}}",
                 quote(lane),
                 quote(name),
                 place(*at),
@@ -657,7 +739,7 @@ fn flat(text: &str) -> String {
     text.split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
-fn type_text(ty: &TypeExpr) -> String {
+pub fn type_text(ty: &TypeExpr) -> String {
     match ty {
         TypeExpr::Named(name, _) => name.clone(),
         TypeExpr::Opt(inner) => format!("{}?", type_text(inner)),

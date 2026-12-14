@@ -3,6 +3,7 @@ use crate::lex::{Error, Span, Tok, Token, lex};
 
 pub fn parse(src: &str, file: usize) -> Result<File, Error> {
     let mut parser = Parser {
+        src,
         toks: lex(src, file)?,
         pos: 0,
         no_record: false,
@@ -11,7 +12,8 @@ pub fn parse(src: &str, file: usize) -> Result<File, Error> {
     parser.file()
 }
 
-struct Parser {
+struct Parser<'a> {
+    src: &'a str,
     toks: Vec<Token>,
     pos: usize,
     no_record: bool,
@@ -34,7 +36,7 @@ const LEVELS: [&[(&str, BinOp)]; 4] = [
     &[("+", BinOp::Add), ("-", BinOp::Sub)],
 ];
 
-impl Parser {
+impl Parser<'_> {
     fn file(&mut self) -> Parsed<File> {
         let mut file = File::default();
         loop {
@@ -44,7 +46,13 @@ impl Parser {
                 Tok::Sym("actor" | "store" | "client" | "service") => {
                     file.actors.push(self.actor(references)?)
                 }
-                Tok::Sym("entry" | "fn") => file.fns.push(self.function(references)?),
+                Tok::Sym("entry" | "fn") => {
+                    let mut decl = self.function(references)?;
+                    for reference in &mut decl.references {
+                        anchor(reference, None)?;
+                    }
+                    file.fns.push(decl);
+                }
                 Tok::Sym("import") if references.is_empty() => {
                     self.pos += 1;
                     file.imports.push(self.string()?);
@@ -159,7 +167,7 @@ impl Parser {
         Ok(fields)
     }
 
-    fn actor(&mut self, references: Vec<Reference>) -> Parsed<ActorDecl> {
+    fn actor(&mut self, mut references: Vec<Reference>) -> Parsed<ActorDecl> {
         let kind = match self.peek() {
             Tok::Sym("store") => Kind::Store,
             Tok::Sym("client") => Kind::Client,
@@ -168,32 +176,151 @@ impl Parser {
         };
         self.pos += 1;
         let (name, span) = self.upper()?;
+        let key = match self.eat("per") {
+            true => {
+                let (name, span) = self.lower()?;
+                self.expect(":")?;
+                Some(Param {
+                    name,
+                    ty: self.type_expr()?,
+                    mutable: false,
+                    span,
+                })
+            }
+            false => None,
+        };
+        let guard = match self.eat("guard") {
+            true => Some(self.lower()?),
+            false => None,
+        };
+        self.inline_references(&mut references)?;
         self.expect("{")?;
-        let mut methods = Vec::new();
+        let mut fields = Vec::new();
+        let mut methods: Vec<FnDecl> = Vec::new();
         while !self.eat("}") {
-            let references = self.references()?;
+            let mut references = self.references()?;
+            if self.at("var") || self.at("saved") {
+                let saved = self.at("saved");
+                self.pos += 1;
+                let (name, span) = self.lower()?;
+                self.expect(":")?;
+                let ty = self.type_expr()?;
+                self.inline_references(&mut references)?;
+                fields.push(StateField {
+                    name,
+                    ty,
+                    saved,
+                    span,
+                    references,
+                });
+                continue;
+            }
             methods.push(self.function(references)?);
+        }
+        let file = references
+            .iter()
+            .filter_map(|reference| reference.target.split('#').next())
+            .find(|path| !path.is_empty());
+        let inside = methods.iter_mut().map(|method| &mut method.references);
+        let inside = inside.chain(fields.iter_mut().map(|field| &mut field.references));
+        for reference in inside.flatten() {
+            anchor(reference, file)?;
+        }
+        if let (None, Some(method)) = (&guard, methods.iter().find(|method| method.open)) {
+            let message = format!(
+                "{} is open, but {name} has no guard to be exempt from",
+                method.sig.name
+            );
+            return Err((method.sig.span, message));
+        }
+        if let Some((name, at)) = guard {
+            let Some(found) = methods.iter().find(|method| method.sig.name == name) else {
+                return Err((at, format!("guard {name} is not a fn of this component")));
+            };
+            let (params, errors) = (found.sig.params.clone(), found.sig.errors.clone());
+            let end = Span { lo: at.hi, ..at };
+            for method in &mut methods {
+                let Some(body) = method
+                    .body
+                    .as_mut()
+                    .filter(|_| method.entry && !method.open)
+                else {
+                    continue;
+                };
+                let name_of = |param: &Param| Expr {
+                    kind: ExprKind::Var(param.name.clone()),
+                    span: end,
+                };
+                let call = Expr {
+                    kind: ExprKind::Call {
+                        callee: Callee::Fn(name.clone()),
+                        on: None,
+                        args: params.iter().map(name_of).collect(),
+                    },
+                    span: at,
+                };
+                let call = match errors.is_empty() {
+                    true => call,
+                    false => Expr {
+                        kind: ExprKind::Try(Box::new(call)),
+                        span: at,
+                    },
+                };
+                body.insert(0, Stmt::Expr(call));
+                method.sig.params.splice(0..0, params.iter().cloned());
+                let declared = &mut method.sig.errors;
+                let missing = |declared: &Vec<(String, Span)>, name: &str| {
+                    !declared.iter().any(|(found, _)| found == name)
+                };
+                for error in &errors {
+                    if missing(declared, &error.0) {
+                        declared.push(error.clone());
+                    }
+                }
+            }
         }
         Ok(ActorDecl {
             name,
             kind,
+            key,
+            fields,
             methods,
             span,
+            repeats: Vec::new(),
             references,
         })
     }
 
-    fn function(&mut self, references: Vec<Reference>) -> Parsed<FnDecl> {
+    fn function(&mut self, mut references: Vec<Reference>) -> Parsed<FnDecl> {
+        let open = self.eat("open");
         let entry = self.eat("entry");
+        if open && !entry {
+            return self.fail("`open` exempts an entry from the guard: expected `entry`");
+        }
         let sig = self.sig()?;
+        self.inline_references(&mut references)?;
         let body = if self.at("{") {
-            Some(self.block()?)
+            let mut body = self.block()?;
+            if !matches!(sig.ret, TypeExpr::Unit) {
+                tail(&mut body);
+            }
+            Some(body)
+        } else if self.eat("=") {
+            let value = self.expr()?;
+            Some(vec![match sig.ret {
+                TypeExpr::Unit => Stmt::Expr(value),
+                _ => Stmt::Return {
+                    span: value.span,
+                    value: Some(value),
+                },
+            }])
         } else {
             None
         };
         Ok(FnDecl {
             sig,
             entry,
+            open,
             body,
             references,
         })
@@ -211,12 +338,13 @@ impl Parser {
         let mut params = Vec::new();
         while !self.eat(")") {
             let mutable = self.eat("mut");
-            let (name, _) = self.lower()?;
+            let (name, span) = self.lower()?;
             self.expect(":")?;
             params.push(Param {
                 name,
                 ty: self.type_expr()?,
                 mutable,
+                span,
             });
             if !self.eat(",") {
                 self.expect(")")?;
@@ -258,12 +386,17 @@ impl Parser {
                 }
             }
         }
+        let every = match self.eat("every") {
+            true => Some(self.head()?),
+            false => None,
+        };
         Ok(Sig {
             name,
             params,
             ret,
             errors,
             requires,
+            every,
             span,
         })
     }
@@ -416,23 +549,48 @@ impl Parser {
             Tok::Sym("fail") => {
                 self.pos += 1;
                 let (error, _) = self.upper()?;
-                let message = match self.peek() {
-                    Tok::Str(_) if self.same_line() => Some(self.string()?.0),
-                    _ => None,
+                let (message, holes) = match self.peek() {
+                    Tok::Str(_) if self.same_line() => {
+                        let (text, at) = self.string()?;
+                        (Some(text), self.holes(at))
+                    }
+                    _ => (None, Vec::new()),
                 };
                 Stmt::Fail {
                     error,
                     message,
+                    holes,
                     span: self.since(lo),
                 }
             }
             Tok::Sym("note") => {
                 self.pos += 1;
-                let (text, _) = self.string()?;
+                let (text, at) = self.string()?;
                 Stmt::Note {
                     text,
+                    holes: self.holes(at),
                     span: self.since(lo),
                 }
+            }
+            Tok::Sym("loop") => {
+                self.pos += 1;
+                let span = self.since(lo);
+                Stmt::Loop {
+                    body: self.block()?,
+                    span,
+                }
+            }
+            Tok::Sym("wait") => {
+                self.pos += 1;
+                let length = self.expr()?;
+                Stmt::Wait {
+                    length,
+                    span: self.since(lo),
+                }
+            }
+            Tok::Sym("spawn") => {
+                self.pos += 1;
+                Stmt::Spawn(self.expr()?)
             }
             _ => {
                 let target = self.expr()?;
@@ -453,6 +611,27 @@ impl Parser {
     fn if_stmt(&mut self) -> Parsed<Stmt> {
         let lo = self.span().lo;
         self.expect("if")?;
+        if self.eat("let") {
+            let pat = self.pattern()?;
+            self.expect("=")?;
+            let scrutinee = self.head()?;
+            let span = self.since(lo);
+            let then = self.block()?;
+            let otherwise = match self.eat("else") {
+                true if self.at("if") => vec![self.if_stmt()?],
+                true => self.block()?,
+                false => Vec::new(),
+            };
+            let arm = |pat, body| Arm {
+                pats: vec![pat],
+                body,
+            };
+            return Ok(Stmt::Match {
+                scrutinee,
+                arms: vec![arm(pat, then), arm(Pat::Wild(span), otherwise)],
+                span,
+            });
+        }
         let cond = self.head()?;
         let span = self.since(lo);
         let then = self.block()?;
@@ -621,12 +800,25 @@ impl Parser {
         let kind = match tok {
             Tok::Int(_) => ExprKind::Int,
             Tok::Dur(_) => ExprKind::Dur,
-            Tok::Str(_) => ExprKind::Str,
+            Tok::Str(_) => ExprKind::Str(self.holes(self.toks[self.pos - 1].span)),
             Tok::Sym("true" | "false") => ExprKind::Bool,
             Tok::Lower(name) if self.at("(") && self.adjacent() => ExprKind::Call {
                 callee: Callee::Fn(name),
+                on: None,
                 args: self.args()?,
             },
+            Tok::Upper(actor) if self.at("[") && self.adjacent() => {
+                self.pos += 1;
+                let on = self.nested()?;
+                self.expect("]")?;
+                self.expect(".")?;
+                let (method, _) = self.lower()?;
+                ExprKind::Call {
+                    callee: Callee::Method(actor, method),
+                    on: Some(Box::new(on)),
+                    args: self.args()?,
+                }
+            }
             Tok::Lower(name) => ExprKind::Var(name),
             Tok::Upper(actor)
                 if self.at(".") && matches!(self.toks[self.pos + 1].tok, Tok::Lower(_)) =>
@@ -635,11 +827,13 @@ impl Parser {
                 let (method, _) = self.lower()?;
                 ExprKind::Call {
                     callee: Callee::Method(actor, method),
+                    on: None,
                     args: self.args()?,
                 }
             }
             Tok::Upper(name) if self.at("(") && self.adjacent() => ExprKind::Call {
                 callee: Callee::Fn(name),
+                on: None,
                 args: self.args()?,
             },
             Tok::Upper(name) if self.at("{") && self.same_line() && !self.no_record => {
@@ -669,6 +863,19 @@ impl Parser {
                     _ => ExprKind::Tuple(items),
                 }
             }
+            Tok::Sym("[") if self.binds_ahead() => {
+                let pat = self.pattern()?;
+                self.expect("in")?;
+                let list = self.nested()?;
+                self.expect("where")?;
+                let cond = self.nested()?;
+                self.expect("]")?;
+                ExprKind::Filter {
+                    pat,
+                    list: Box::new(list),
+                    cond: Box::new(cond),
+                }
+            }
             Tok::Sym("[") => {
                 let mut items = Vec::new();
                 while !self.eat("]") {
@@ -689,6 +896,79 @@ impl Parser {
             kind,
             span: self.since(lo),
         })
+    }
+
+    fn inline_references(&mut self, references: &mut Vec<Reference>) -> Parsed<()> {
+        while self.at("@") && self.same_line() {
+            self.pos += 1;
+            let (target, span) = self.string()?;
+            references.push(Reference { target, span });
+        }
+        Ok(())
+    }
+
+    fn binds_ahead(&self) -> bool {
+        let is =
+            |at: usize, sym: &str| matches!(&self.toks[at].tok, Tok::Sym(found) if *found == sym);
+        match &self.toks[self.pos].tok {
+            Tok::Lower(_) | Tok::Sym("_") => is(self.pos + 1, "in"),
+            Tok::Sym("(") => {
+                let mut depth = 0;
+                let mut at = self.pos;
+                loop {
+                    match &self.toks[at].tok {
+                        Tok::Sym("(") => depth += 1,
+                        Tok::Sym(")") => depth -= 1,
+                        Tok::Eof => return false,
+                        _ => {}
+                    }
+                    at += 1;
+                    if depth == 0 {
+                        return is(at, "in");
+                    }
+                }
+            }
+            _ => false,
+        }
+    }
+
+    fn holes(&self, string: Span) -> Vec<Expr> {
+        let text = &self.src[string.lo..string.hi];
+        let word = |part: &str| {
+            part.starts_with(|c: char| c.is_ascii_lowercase() || c == '_')
+                && part.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
+        };
+        let mut holes = Vec::new();
+        let mut from = 0;
+        while let Some(open) = text[from..].find('{').map(|at| from + at) {
+            let Some(close) = text[open..].find('}').map(|at| open + at) else {
+                break;
+            };
+            from = close + 1;
+            let path = &text[open + 1..close];
+            if text[..open].ends_with('\\') || !path.split('.').all(word) {
+                continue;
+            }
+            let lo = string.lo + open + 1;
+            let mut hole: Option<Expr> = None;
+            let mut hi = lo;
+            for part in path.split('.') {
+                hi += part.len();
+                let span = Span {
+                    file: self.file,
+                    lo,
+                    hi,
+                };
+                let kind = match hole {
+                    Some(base) => ExprKind::Field(Box::new(base), part.to_string()),
+                    None => ExprKind::Var(part.to_string()),
+                };
+                hole = Some(Expr { kind, span });
+                hi += 1;
+            }
+            holes.extend(hole);
+        }
+        holes
     }
 
     fn args(&mut self) -> Parsed<Vec<Expr>> {
@@ -802,5 +1082,41 @@ impl Parser {
             Tok::Eof => "end of file".to_string(),
         };
         Err((self.span(), format!("{message}, found {found}")))
+    }
+}
+
+fn anchor(reference: &mut Reference, file: Option<&str>) -> Parsed<()> {
+    if !reference.target.starts_with('#') {
+        return Ok(());
+    }
+    let Some(file) = file else {
+        let message = "a `#text` reference needs a file: give the component an `@ \"path\"`";
+        return Err((reference.span, message.to_string()));
+    };
+    reference.target = format!("{file}{}", reference.target);
+    Ok(())
+}
+
+fn tail(block: &mut Block) {
+    match block.last_mut() {
+        Some(Stmt::If {
+            then,
+            otherwise: Some(otherwise),
+            ..
+        }) => {
+            tail(then);
+            tail(otherwise);
+        }
+        Some(Stmt::Match { arms, .. }) => arms.iter_mut().for_each(|arm| tail(&mut arm.body)),
+        Some(Stmt::Atomic { body, .. }) => tail(body),
+        Some(Stmt::Expr(_)) => {
+            if let Some(Stmt::Expr(value)) = block.pop() {
+                block.push(Stmt::Return {
+                    span: value.span,
+                    value: Some(value),
+                });
+            }
+        }
+        _ => {}
     }
 }

@@ -27,7 +27,13 @@ pub enum Ty {
     Unknown,
 }
 
-pub fn check(file: &File) -> Vec<Diag> {
+pub struct Checked {
+    pub diags: Vec<Diag>,
+    pub types: HashMap<Span, Ty>,
+    pub binds: HashMap<Span, Span>,
+}
+
+pub fn check(file: &File) -> Checked {
     let mut checker = Checker::new(file);
     checker.declarations(file);
     let mut waiting: Vec<&ConstDecl> = file.consts.iter().collect();
@@ -42,6 +48,7 @@ pub fn check(file: &File) -> Vec<Diag> {
         }
         for decl in ready {
             let ty = checker.expr(&decl.value, None, true);
+            checker.typed.insert(decl.span, ty.clone());
             if checker.consts.insert(&decl.name, ty).is_some() {
                 checker.error(decl.span, format!("const {} is already defined", decl.name));
             }
@@ -67,21 +74,65 @@ pub fn check(file: &File) -> Vec<Diag> {
             });
         }
     }
+    let types = file
+        .types
+        .iter()
+        .map(|decl| ("type", &decl.name, decl.span));
+    let errors = file
+        .errors
+        .iter()
+        .map(|(name, span)| ("error", name, *span));
+    let consts = file
+        .consts
+        .iter()
+        .map(|decl| ("const", &decl.name, decl.span));
+    for (kind, name, span) in types.chain(errors).chain(consts) {
+        if span.file == 0 && !checker.mentioned.contains(name) {
+            checker.diags.push(Diag {
+                span,
+                message: format!("{kind} {name} is never used"),
+                warning: true,
+            });
+        }
+    }
     checker
         .diags
         .sort_by_key(|diag| (diag.span.file, diag.span.lo));
-    checker.diags
+    Checked {
+        diags: checker.diags,
+        types: checker.typed,
+        binds: checker.binds,
+    }
+}
+
+pub fn lower(ty: &TypeExpr) -> Ty {
+    match ty {
+        TypeExpr::Named(name, _) => match name.as_str() {
+            "Bool" => Ty::Bool,
+            "Int" => Ty::Int,
+            "Str" => Ty::Str,
+            "Time" => Ty::Time,
+            "Duration" => Ty::Duration,
+            _ => Ty::Named(name.clone()),
+        },
+        TypeExpr::Opt(inner) => Ty::Opt(Box::new(lower(inner))),
+        TypeExpr::List(inner) => Ty::List(Box::new(lower(inner))),
+        TypeExpr::Map(key, value) => Ty::Map(Box::new(lower(key)), Box::new(lower(value))),
+        TypeExpr::Tuple(items) => Ty::Tuple(items.iter().map(lower).collect()),
+        TypeExpr::Unit => Ty::Unit,
+    }
 }
 
 type Narrow = HashMap<String, BTreeSet<String>>;
 
 type FnKey<'a> = (&'a str, &'a str);
 
-const BUILTINS: [&str; 5] = ["Bool", "Int", "Str", "Time", "Duration"];
+pub const BUILTINS: [&str; 5] = ["Bool", "Int", "Str", "Time", "Duration"];
 
 struct Local {
     ty: Ty,
     mutable: bool,
+    span: Span,
 }
 
 enum Fact {
@@ -104,10 +155,15 @@ struct Checker<'a> {
     scopes: Vec<HashMap<String, Local>>,
     narrow: Narrow,
     current: Option<&'a Sig>,
+    raised: HashSet<&'a str>,
+    changed: HashSet<String>,
+    mentioned: HashSet<String>,
     atomic: Option<&'a str>,
     silent: usize,
     failures: usize,
     diags: Vec<Diag>,
+    typed: HashMap<Span, Ty>,
+    binds: HashMap<Span, Span>,
 }
 
 impl<'a> Checker<'a> {
@@ -193,7 +249,31 @@ impl<'a> Checker<'a> {
             }
         }
         for decl in &file.actors {
+            let outside = match decl.kind {
+                Kind::Actor => Some("an actor"),
+                Kind::Store => Some("a store"),
+                Kind::Client | Kind::Service => None,
+            };
             let mut names = HashSet::new();
+            for field in &decl.fields {
+                if !names.insert(field.name.as_str()) {
+                    self.error(
+                        field.span,
+                        format!("{}.{} is already defined", decl.name, field.name),
+                    );
+                }
+                if let Some(kind) = outside {
+                    let message = format!(
+                        "{} is {kind}, known only by what can be called on it: it cannot hold state; make it a service to describe it",
+                        decl.name
+                    );
+                    self.error(field.span, message);
+                }
+                self.resolve(&field.ty);
+            }
+            if let Some(key) = &decl.key {
+                self.resolve(&key.ty);
+            }
             for method in &decl.methods {
                 let sig = &method.sig;
                 if !names.insert(sig.name.as_str()) {
@@ -202,11 +282,30 @@ impl<'a> Checker<'a> {
                         format!("{}.{} is already defined", decl.name, sig.name),
                     );
                 }
+                if let Some(kind) = outside.filter(|_| method.body.is_some()) {
+                    let message = format!(
+                        "{} is {kind}, known only by what can be called on it: {} cannot have a body; make it a service to describe it",
+                        decl.name, sig.name
+                    );
+                    self.error(sig.span, message);
+                }
+                self.timer(method);
                 self.signature(sig);
             }
         }
         for decl in &file.fns {
+            self.timer(decl);
             self.signature(&decl.sig);
+        }
+    }
+
+    fn timer(&mut self, decl: &'a FnDecl) {
+        if decl.sig.every.is_some() && !(decl.entry && decl.body.is_some()) {
+            let message = format!(
+                "{} runs on a timer, which starts it from outside: it must be an `entry` with a body",
+                decl.sig.name
+            );
+            self.error(decl.sig.span, message);
         }
     }
 
@@ -229,6 +328,7 @@ impl<'a> Checker<'a> {
                 if !BUILTINS.contains(&name.as_str()) && !self.types.contains_key(name.as_str()) {
                     self.error(*span, format!("unknown type {name}"));
                 }
+                self.mentioned.insert(name.clone());
             }
             TypeExpr::Opt(inner) | TypeExpr::List(inner) => self.resolve(inner),
             TypeExpr::Map(key, value) => {
@@ -249,6 +349,7 @@ impl<'a> Checker<'a> {
             if !self.errors.contains(name.as_str()) {
                 self.error(*span, format!("error {name} is not declared"));
             }
+            self.mentioned.insert(name.clone());
         }
         for requires in &sig.requires {
             let root = sig
@@ -290,15 +391,29 @@ impl<'a> Checker<'a> {
         self.owner = owner;
         self.scopes = vec![HashMap::new()];
         self.narrow.clear();
+        self.raised.clear();
+        self.changed.clear();
         self.current = Some(&decl.sig);
+        if let Some(actor) = self.actors.get(owner).copied() {
+            for field in &actor.fields {
+                self.declare(&field.name, lower(&field.ty), true, field.span);
+            }
+            if let Some(key) = &actor.key {
+                self.declare(&key.name, lower(&key.ty), false, key.span);
+            }
+        }
         for param in &decl.sig.params {
-            self.declare(&param.name, lower(&param.ty), param.mutable);
+            self.declare(&param.name, lower(&param.ty), param.mutable, param.span);
         }
         for requires in &decl.sig.requires {
             self.narrow.insert(
                 requires.path.join("."),
                 requires.variants.iter().cloned().collect(),
             );
+        }
+        if let Some(every) = &decl.sig.every {
+            let found = self.expr(every, Some(&Ty::Duration), true);
+            self.expect(every.span, &found, &Ty::Duration);
         }
         if !self.stmts(body) && lower(&decl.sig.ret) != Ty::Unit {
             self.error(
@@ -309,6 +424,24 @@ impl<'a> Checker<'a> {
                     lower(&decl.sig.ret)
                 ),
             );
+        }
+        for (name, span) in &decl.sig.errors {
+            if !self.raised.contains(name.as_str()) {
+                let message = format!(
+                    "{} never fails with {name}: remove it from the signature",
+                    decl.sig.name
+                );
+                self.error(*span, message);
+            }
+        }
+        for param in &decl.sig.params {
+            if param.mutable && !self.changed.contains(&param.name) {
+                let message = format!(
+                    "{} never changes {}: remove `mut`",
+                    decl.sig.name, param.name
+                );
+                self.error(param.span, message);
+            }
         }
         self.current = None;
     }
@@ -408,7 +541,11 @@ impl<'a> Checker<'a> {
                 let target_ty = self.expr(target, None, true);
                 let found = self.expr(value, Some(&target_ty), true);
                 self.expect(value.span, &found, &target_ty);
-                let Some(path) = path_of(target) else {
+                let whole = match &target.kind {
+                    ExprKind::Index(base, _) => base,
+                    _ => target,
+                };
+                let Some(path) = path_of(whole) else {
                     self.error(
                         *span,
                         "can only assign to a variable or one of its fields".to_string(),
@@ -424,8 +561,13 @@ impl<'a> Checker<'a> {
                     }
                     _ => {}
                 }
+                self.changed.insert(path[0].clone());
                 let key = path.join(".");
                 self.forget(&key);
+                if matches!(target.kind, ExprKind::Index(..)) {
+                    self.narrow.remove(&key);
+                    return false;
+                }
                 match self.stateful_field(&target_ty, &mut Vec::new()) {
                     Some((field, _)) if !field.is_empty() => {
                         let message = format!(
@@ -569,7 +711,13 @@ impl<'a> Checker<'a> {
                 }
                 true
             }
-            Stmt::Fail { error, span, .. } => {
+            Stmt::Fail {
+                error, holes, span, ..
+            } => {
+                for hole in holes {
+                    self.expr(hole, None, true);
+                }
+                self.raised.insert(error);
                 if !self
                     .current
                     .is_some_and(|sig| sig.errors.iter().any(|(name, _)| name == error))
@@ -579,8 +727,31 @@ impl<'a> Checker<'a> {
                 }
                 true
             }
-            Stmt::Note { .. } => false,
-            Stmt::Expr(expr) => {
+            Stmt::Note { holes, .. } => {
+                for hole in holes {
+                    self.expr(hole, None, true);
+                }
+                false
+            }
+            Stmt::Loop { body, .. } => {
+                let before = self.narrow.clone();
+                self.silent += 1;
+                self.block(body);
+                self.silent -= 1;
+                self.narrow = merge([(false, before), (false, std::mem::take(&mut self.narrow))]);
+                self.block(body);
+                true
+            }
+            Stmt::Wait { length, .. } => {
+                let found = self.expr(length, Some(&Ty::Duration), true);
+                self.expect(length.span, &found, &Ty::Duration);
+                false
+            }
+            Stmt::Spawn(expr) | Stmt::Expr(expr) => {
+                if matches!(stmt, Stmt::Spawn(_)) && matches!(expr.kind, ExprKind::Try(_)) {
+                    let message = "a spawned call is not waited for: handle its errors with catch";
+                    self.error(expr.span, message.to_string());
+                }
                 let called = match &expr.kind {
                     ExprKind::Try(inner) | ExprKind::Catch(inner, _) => &inner.kind,
                     kind => kind,
@@ -712,7 +883,7 @@ impl<'a> Checker<'a> {
     fn pattern(&mut self, pat: &'a Pat, ty: &Ty) {
         match pat {
             Pat::Wild(_) => {}
-            Pat::Bind(name, _) => self.declare(name, ty.clone(), true),
+            Pat::Bind(name, span) => self.declare(name, ty.clone(), true, *span),
             Pat::Bool(_, span) => self.expect(*span, &Ty::Bool, ty),
             Pat::Tuple(subs, span) => match ty {
                 Ty::Tuple(items) if items.len() == subs.len() => {
@@ -731,6 +902,7 @@ impl<'a> Checker<'a> {
                 }
             },
             Pat::Ctor(name, subs, span) => {
+                self.typed.insert(*span, ty.clone());
                 let fields = self
                     .ctors(ty)
                     .and_then(|all| all.into_iter().find(|(found, _)| found == name))
@@ -828,16 +1000,30 @@ impl<'a> Checker<'a> {
     }
 
     fn expr(&mut self, expr: &'a Expr, expected: Option<&Ty>, used: bool) -> Ty {
+        let ty = self.infer(expr, expected, used);
+        self.typed.insert(expr.span, ty.clone());
+        ty
+    }
+
+    fn infer(&mut self, expr: &'a Expr, expected: Option<&Ty>, used: bool) -> Ty {
         match &expr.kind {
             ExprKind::Int => Ty::Int,
             ExprKind::Dur => Ty::Duration,
-            ExprKind::Str => Ty::Str,
+            ExprKind::Str(holes) => {
+                for hole in holes {
+                    self.expr(hole, None, true);
+                }
+                Ty::Str
+            }
             ExprKind::Bool => Ty::Bool,
             ExprKind::Var(name) => {
                 if let Some(local) = self.lookup(name) {
-                    return local.ty.clone();
+                    let (ty, span) = (local.ty.clone(), local.span);
+                    self.binds.insert(expr.span, span);
+                    return ty;
                 }
                 if let Some(ty) = self.consts.get(name.as_str()) {
+                    self.mentioned.insert(name.clone());
                     return ty.clone();
                 }
                 self.error(expr.span, format!("unknown name {name}"));
@@ -935,6 +1121,23 @@ impl<'a> Checker<'a> {
                 }
                 Ty::List(Box::new(elem.unwrap_or(Ty::Unknown)))
             }
+            ExprKind::Filter { pat, list, cond } => {
+                let element = match self.expr(list, None, true) {
+                    Ty::List(element) => *element,
+                    Ty::Map(key, value) => Ty::Tuple(vec![*key, *value]),
+                    Ty::Unknown => Ty::Unknown,
+                    other => {
+                        self.error(list.span, format!("cannot pick from {other}"));
+                        Ty::Unknown
+                    }
+                };
+                self.scopes.push(HashMap::new());
+                self.pattern(pat, &element);
+                let found = self.expr(cond, Some(&Ty::Bool), true);
+                self.expect(cond.span, &found, &Ty::Bool);
+                self.leave();
+                Ty::List(Box::new(element))
+            }
             ExprKind::Tuple(items) => {
                 let wants = match expected {
                     Some(Ty::Tuple(wants)) if wants.len() == items.len() => wants.as_slice(),
@@ -966,6 +1169,8 @@ impl<'a> Checker<'a> {
                         format!("{} cannot fail: remove `?`", callee.name()),
                     );
                 }
+                self.raised
+                    .extend(errors.iter().map(|(name, _)| name.as_str()));
                 let declared: &[(String, Span)] =
                     self.current.map_or(&[], |sig| sig.errors.as_slice());
                 let extra: Vec<&str> = errors
@@ -1059,10 +1264,11 @@ impl<'a> Checker<'a> {
     }
 
     fn call(&mut self, expr: &'a Expr, expected: Option<&Ty>) -> (Ty, &'a [(String, Span)]) {
-        let ExprKind::Call { callee, args } = &expr.kind else {
+        let ExprKind::Call { callee, on, args } = &expr.kind else {
             return (Ty::Unknown, &[]);
         };
-        let (sig, key, target): (&'a Sig, FnKey<'a>, Option<&'a str>) = match callee {
+        let (sig, key, target, has_body): (&'a Sig, FnKey<'a>, Option<&'a str>, bool) = match callee
+        {
             Callee::Method(actor, method) => {
                 let Some(decl) = self.actors.get(actor.as_str()).copied() else {
                     self.error(expr.span, format!("unknown component {actor}"));
@@ -1079,12 +1285,36 @@ impl<'a> Checker<'a> {
                     );
                     self.error(expr.span, message);
                 }
+                self.keyed(decl, on.as_deref(), expr.span, method);
                 let key = (decl.name.as_str(), found.sig.name.as_str());
                 let target = Some(decl.name.as_str()).filter(|name| *name != self.owner);
-                (&found.sig, key, target)
+                (&found.sig, key, target, found.body.is_some())
             }
             Callee::Fn(name) => match self.callable(name) {
-                Some((owner, decl)) => (&decl.sig, (owner, decl.sig.name.as_str()), None),
+                Some((owner, decl)) => {
+                    let key = (owner, decl.sig.name.as_str());
+                    (&decl.sig, key, None, decl.body.is_some())
+                }
+                None if ["count", "any", "first"].contains(&name.as_str()) && args.len() == 1 => {
+                    let element = match self.expr(&args[0], None, true) {
+                        Ty::List(element) => *element,
+                        Ty::Map(key, value) => Ty::Tuple(vec![*key, *value]),
+                        Ty::Unknown => Ty::Unknown,
+                        other => {
+                            self.error(
+                                args[0].span,
+                                format!("{name} needs a list or a map, found {other}"),
+                            );
+                            Ty::Unknown
+                        }
+                    };
+                    let ty = match name.as_str() {
+                        "count" => Ty::Int,
+                        "any" => Ty::Bool,
+                        _ => Ty::Opt(Box::new(element)),
+                    };
+                    return (ty, &[]);
+                }
                 None => return (self.construct(name, args, expected, expr.span), &[]),
             },
         };
@@ -1152,6 +1382,7 @@ impl<'a> Checker<'a> {
                             format!("{} is not `mut`, but {} changes it", path[0], callee.name()),
                         );
                     }
+                    self.changed.insert(path[0].clone());
                     stale.push(path.join("."));
                 }
                 None => self.error(
@@ -1206,7 +1437,41 @@ impl<'a> Checker<'a> {
             self.narrow.remove(&key);
             self.forget(&key);
         }
+        let own = self.actors.get(self.owner).copied().filter(|_| has_body);
+        for field in own.iter().flat_map(|own| &own.fields) {
+            self.narrow.remove(&field.name);
+            self.forget(&field.name);
+        }
         (lower(&sig.ret), &sig.errors)
+    }
+
+    fn keyed(&mut self, decl: &'a ActorDecl, on: Option<&'a Expr>, span: Span, method: &str) {
+        let key = decl
+            .key
+            .as_ref()
+            .map(|key| (key.name.as_str(), lower(&key.ty)));
+        match (key, on) {
+            (Some((_, want)), Some(on)) => {
+                let found = self.expr(on, Some(&want), true);
+                self.expect(on.span, &found, &want);
+            }
+            (Some((name, want)), None) => {
+                let own = self.actors.get(self.owner).and_then(|own| own.key.as_ref());
+                if !own.is_some_and(|own| lower(&own.ty) == want) {
+                    let message = format!(
+                        "{0} is per {name}: say which one with {0}[{name}].{method}(...)",
+                        decl.name
+                    );
+                    self.error(span, message);
+                }
+            }
+            (None, Some(on)) => {
+                self.expr(on, None, true);
+                let message = format!("{} is not per anything: drop the [...]", decl.name);
+                self.error(on.span, message);
+            }
+            (None, None) => {}
+        }
     }
 
     fn skip(&mut self, args: &'a [Expr]) -> Ty {
@@ -1307,6 +1572,11 @@ impl<'a> Checker<'a> {
             (BinOp::Add | BinOp::Sub, Ty::Duration, Ty::Duration) => Some(Ty::Duration),
             (BinOp::Add | BinOp::Sub, Ty::Time, Ty::Duration) => Some(Ty::Time),
             (BinOp::Sub, Ty::Time, Ty::Time) => Some(Ty::Duration),
+            (BinOp::Add, Ty::List(_), Ty::List(_))
+                if compatible(&right_ty, &left_ty) || compatible(&left_ty, &right_ty) =>
+            {
+                Some(left_ty.clone())
+            }
             _ => None,
         };
         result.unwrap_or_else(|| {
@@ -1460,11 +1730,12 @@ impl<'a> Checker<'a> {
         self.scopes.iter().rev().find_map(|scope| scope.get(name))
     }
 
-    fn declare(&mut self, name: &str, ty: Ty, mutable: bool) {
+    fn declare(&mut self, name: &str, ty: Ty, mutable: bool, span: Span) {
         self.narrow.remove(name);
         self.forget(name);
+        self.typed.insert(span, ty.clone());
         if let Some(scope) = self.scopes.last_mut() {
-            scope.insert(name.to_string(), Local { ty, mutable });
+            scope.insert(name.to_string(), Local { ty, mutable, span });
         }
     }
 
@@ -1598,24 +1869,6 @@ fn effects<'a>(
         if !changed {
             return reached;
         }
-    }
-}
-
-fn lower(ty: &TypeExpr) -> Ty {
-    match ty {
-        TypeExpr::Named(name, _) => match name.as_str() {
-            "Bool" => Ty::Bool,
-            "Int" => Ty::Int,
-            "Str" => Ty::Str,
-            "Time" => Ty::Time,
-            "Duration" => Ty::Duration,
-            _ => Ty::Named(name.clone()),
-        },
-        TypeExpr::Opt(inner) => Ty::Opt(Box::new(lower(inner))),
-        TypeExpr::List(inner) => Ty::List(Box::new(lower(inner))),
-        TypeExpr::Map(key, value) => Ty::Map(Box::new(lower(key)), Box::new(lower(value))),
-        TypeExpr::Tuple(items) => Ty::Tuple(items.iter().map(lower).collect()),
-        TypeExpr::Unit => Ty::Unit,
     }
 }
 

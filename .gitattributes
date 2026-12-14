@@ -1,1 +1,5 @@
 /MODULE.bazel.lock -diff
+/rust-code/skel/tree-sitter-skel/src/parser.c -diff linguist-generated
+/rust-code/skel/tree-sitter-skel/src/grammar.json -diff linguist-generated
+/rust-code/skel/tree-sitter-skel/src/node-types.json -diff linguist-generated
+/rust-code/skel/tree-sitter-skel/src/tree_sitter/* linguist-generated

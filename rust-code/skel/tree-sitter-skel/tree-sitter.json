@@ -1,0 +1,19 @@
+{
+  "grammars": [
+    {
+      "name": "skel",
+      "camelcase": "Skel",
+      "scope": "source.skel",
+      "path": ".",
+      "file-types": ["skel"],
+      "highlights": "queries/highlights.scm"
+    }
+  ],
+  "metadata": {
+    "version": "0.1.0",
+    "description": "skel, a typed language for the skeleton of a piece of code",
+    "links": {
+      "repository": "https://github.com/ayroblu/bazel-demo"
+    }
+  }
+}

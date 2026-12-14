@@ -49,6 +49,7 @@ pub struct Transition {
     pub span: Span,
 }
 
+#[derive(Clone)]
 pub enum TypeExpr {
     Named(String, Span),
     Opt(Box<TypeExpr>),
@@ -61,7 +62,18 @@ pub enum TypeExpr {
 pub struct ActorDecl {
     pub name: String,
     pub kind: Kind,
+    pub key: Option<Param>,
+    pub fields: Vec<StateField>,
     pub methods: Vec<FnDecl>,
+    pub span: Span,
+    pub repeats: Vec<Span>,
+    pub references: Vec<Reference>,
+}
+
+pub struct StateField {
+    pub name: String,
+    pub ty: TypeExpr,
+    pub saved: bool,
     pub span: Span,
     pub references: Vec<Reference>,
 }
@@ -83,6 +95,7 @@ pub struct ConstDecl {
 pub struct FnDecl {
     pub sig: Sig,
     pub entry: bool,
+    pub open: bool,
     pub body: Option<Block>,
     pub references: Vec<Reference>,
 }
@@ -93,13 +106,16 @@ pub struct Sig {
     pub ret: TypeExpr,
     pub errors: Vec<(String, Span)>,
     pub requires: Vec<Requires>,
+    pub every: Option<Expr>,
     pub span: Span,
 }
 
+#[derive(Clone)]
 pub struct Param {
     pub name: String,
     pub ty: TypeExpr,
     pub mutable: bool,
+    pub span: Span,
 }
 
 pub struct Requires {
@@ -152,12 +168,23 @@ pub enum Stmt {
     Fail {
         error: String,
         message: Option<String>,
+        holes: Vec<Expr>,
         span: Span,
     },
     Note {
         text: String,
+        holes: Vec<Expr>,
         span: Span,
     },
+    Loop {
+        body: Block,
+        span: Span,
+    },
+    Wait {
+        length: Expr,
+        span: Span,
+    },
+    Spawn(Expr),
     Expr(Expr),
 }
 
@@ -182,7 +209,7 @@ pub struct Expr {
 pub enum ExprKind {
     Int,
     Dur,
-    Str,
+    Str(Vec<Expr>),
     Bool,
     Var(String),
     Name(String),
@@ -190,6 +217,7 @@ pub enum ExprKind {
     Index(Box<Expr>, Box<Expr>),
     Call {
         callee: Callee,
+        on: Option<Box<Expr>>,
         args: Vec<Expr>,
     },
     Record {
@@ -198,6 +226,11 @@ pub enum ExprKind {
     },
     List(Vec<Expr>),
     Tuple(Vec<Expr>),
+    Filter {
+        pat: Pat,
+        list: Box<Expr>,
+        cond: Box<Expr>,
+    },
     Not(Box<Expr>),
     Binary(BinOp, Box<Expr>, Box<Expr>),
     Try(Box<Expr>),
@@ -245,8 +278,10 @@ impl Stmt {
             | Stmt::Atomic { span, .. }
             | Stmt::Return { span, .. }
             | Stmt::Fail { span, .. }
-            | Stmt::Note { span, .. } => *span,
-            Stmt::Expr(expr) => expr.span,
+            | Stmt::Note { span, .. }
+            | Stmt::Loop { span, .. }
+            | Stmt::Wait { span, .. } => *span,
+            Stmt::Spawn(expr) | Stmt::Expr(expr) => expr.span,
         }
     }
 }
@@ -320,12 +355,16 @@ pub fn walk_block<'a>(block: &'a [Stmt], visit: &mut dyn FnMut(Node<'a>)) {
                 walk_expr(iter, visit);
                 walk_block(body, visit);
             }
-            Stmt::Atomic { body, .. } => walk_block(body, visit),
+            Stmt::Atomic { body, .. } | Stmt::Loop { body, .. } => walk_block(body, visit),
+            Stmt::Wait { length, .. } => walk_expr(length, visit),
             Stmt::Return {
                 value: Some(value), ..
             } => walk_expr(value, visit),
-            Stmt::Expr(expr) => walk_expr(expr, visit),
-            Stmt::Return { value: None, .. } | Stmt::Fail { .. } | Stmt::Note { .. } => {}
+            Stmt::Spawn(expr) | Stmt::Expr(expr) => walk_expr(expr, visit),
+            Stmt::Fail { holes, .. } | Stmt::Note { holes, .. } => {
+                holes.iter().for_each(|hole| walk_expr(hole, visit))
+            }
+            Stmt::Return { value: None, .. } => {}
         }
     }
 }
@@ -336,11 +375,22 @@ pub fn walk_expr<'a>(expr: &'a Expr, visit: &mut dyn FnMut(Node<'a>)) {
         ExprKind::Field(inner, _) | ExprKind::Not(inner) | ExprKind::Try(inner) => {
             walk_expr(inner, visit)
         }
-        ExprKind::Index(left, right) | ExprKind::Binary(_, left, right) => {
+        ExprKind::Index(left, right)
+        | ExprKind::Binary(_, left, right)
+        | ExprKind::Filter {
+            list: left,
+            cond: right,
+            ..
+        } => {
             walk_expr(left, visit);
             walk_expr(right, visit);
         }
-        ExprKind::Call { args: items, .. } | ExprKind::List(items) | ExprKind::Tuple(items) => {
+        ExprKind::Call { on, args, .. } => {
+            for item in on.iter().map(|on| &**on).chain(args) {
+                walk_expr(item, visit);
+            }
+        }
+        ExprKind::Str(items) | ExprKind::List(items) | ExprKind::Tuple(items) => {
             for item in items {
                 walk_expr(item, visit);
             }
@@ -356,11 +406,6 @@ pub fn walk_expr<'a>(expr: &'a Expr, visit: &mut dyn FnMut(Node<'a>)) {
                 walk_block(&arm.body, visit);
             }
         }
-        ExprKind::Int
-        | ExprKind::Dur
-        | ExprKind::Str
-        | ExprKind::Bool
-        | ExprKind::Var(_)
-        | ExprKind::Name(_) => {}
+        ExprKind::Int | ExprKind::Dur | ExprKind::Bool | ExprKind::Var(_) | ExprKind::Name(_) => {}
     }
 }

@@ -1,0 +1,79 @@
+// A music player that keeps one connection to each speaker.
+// It shows state, keyed components, timers and calls that are not waited for.
+// Diagram: skel seq player.skel Phone.press
+
+type SpeakerId
+type Song { title: Str, artist: Str }
+type Sound
+type Link = Down | Up
+  transitions { Down -> Up, Up -> Down }
+
+error Offline, NoFile
+
+const pingEvery = 20s
+
+actor Board per id: SpeakerId {             // the speaker hardware, one per id
+  fn connect() ! Offline
+  fn play(sound: Sound)
+  fn ping() ! Offline
+}
+
+actor Disk {
+  fn find(song: Song) -> Sound?
+  fn download(song: Song) ! NoFile
+}
+
+fn spoken(sentence: Str) -> Sound
+
+client Phone {
+  // The phone names the speaker; inside Music the speaker is implicit.
+  entry fn press(speaker: SpeakerId, songs: [Song]) -> Bool = Music[speaker].play(songs)
+}
+
+service Music per speaker: SpeakerId {
+  var queue: [Song]                         // in memory: a restart loses it
+  var current: Int?
+  var link: Link
+  saved level: Int                          // kept across restarts
+
+  entry fn play(songs: [Song]) -> Bool {
+    queue = queue + songs
+    for song in songs {
+      spawn fetch(song) catch { NoFile => note "logged: {song.title} is skipped later" }
+    }
+    if let Some(at) = current {
+      note "already playing: the songs wait their turn"
+      return at > 0
+    }
+    current = 0
+    say("Playing {speaker} at {level} percent.")
+    return true
+  }
+
+  // Runs for as long as the process does.
+  entry fn stay_connected() {
+    loop {
+      Board.connect() catch { Offline => note "logged" }
+      if link == Down { link = Up }
+      wait 1s
+    }
+  }
+
+  entry fn keep_alive() every pingEvery {
+    Board.ping() catch { Offline => lost() }
+  }
+
+  fn lost() {
+    if link == Up { link = Down }
+  }
+
+  fn say(sentence: Str) = Board.play(spoken(sentence))
+
+  fn fetch(song: Song) ! NoFile {
+    if let Some(sound) = Disk.find(song) {
+      Board.play(sound)
+    } else {
+      Disk.download(song)?
+    }
+  }
+}

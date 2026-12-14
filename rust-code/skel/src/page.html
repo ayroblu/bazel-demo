@@ -6,20 +6,47 @@
 *{box-sizing:border-box}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 var(--sans);display:flex;flex-direction:column}
-header{padding:10px 20px;border-bottom:1px solid var(--line);background:var(--card);display:flex;gap:6px 18px;align-items:baseline;flex-wrap:wrap}
-header h1{font-size:18px;margin:0}
-header span{color:var(--mute);font-size:14px}
-header a{font-size:14px;color:var(--service);text-decoration:none}
-.app{flex:1;min-height:0;display:grid;grid-template-columns:250px minmax(300px,32%) minmax(0,1fr)}
+.brand{font:600 15px var(--sans);margin:12px 8px 0;display:flex;align-items:center;justify-content:space-between}
+.brand button,#help header button{font:13px var(--sans);border:1px solid var(--line);background:var(--card);border-radius:7px;padding:3px 10px;cursor:pointer;color:var(--ink)}
+[data-kw]{cursor:help}
+#help{position:fixed;top:0;right:0;bottom:0;width:min(560px,92vw);background:var(--card);border-left:1px solid var(--line);box-shadow:-8px 0 30px rgba(0,0,0,.14);z-index:8;display:none;flex-direction:column}
+body.helping #help{display:flex}
+#help header{display:flex;align-items:center;gap:10px;padding:10px 16px;border-bottom:1px solid var(--line)}
+#help header b{font-size:15px;flex:1}
+#helpBody{overflow:auto;padding:0 16px 40px}
+#help .intro{padding:12px 0 2px}
+#help .pts{display:grid;grid-template-columns:auto 1fr;gap:5px 12px;font-size:13.5px;line-height:1.45}
+#help h2{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--mute);margin:20px 0 6px}
+#help h2 small{display:block;text-transform:none;letter-spacing:0;font-size:12.5px;font-weight:400;margin-top:1px}
+#help details{margin:0 -16px;padding:0 16px;border-top:1px solid var(--line)}
+#help details.on{background:#fffdf3}
+#help summary{cursor:pointer;padding:6px 0;font-size:13.5px}
+#help summary b{font-size:14px}
+#help summary span{font:12.5px var(--mono);color:#a626a4;margin-left:8px}
+#help summary small{display:block;color:var(--mute);font-size:13px;margin-left:17px}
+#help details[open] summary small{display:none}
+#help details>div{padding:0 0 10px 17px}
+#help p{margin:4px 0;font-size:13.5px;line-height:1.45}
+#help .draws b{color:var(--ink);font-weight:600}
+#help pre{margin:8px 0;padding:8px 10px;background:var(--bg);border-radius:8px;font:12.5px/1.55 var(--mono);overflow:auto}
+#help pre .c{color:#7a828b}#help pre .k{color:#a626a4}#help pre .s{color:#50734a}#help pre .ref,#help pre .r{color:#986801}
+#help .draws{color:var(--mute);font-size:13px}
+.app{flex:1;min-height:0;display:grid;grid-template-columns:250px minmax(240px,var(--spec,32%)) minmax(0,1fr)}
+#specPane{position:relative}
+#split{position:absolute;top:0;right:-4px;width:8px;height:100%;cursor:col-resize;z-index:6}
+#split:hover,body.dragging #split{background:rgba(37,99,235,.3)}
+body.dragging{user-select:none;cursor:col-resize}
 body.nospec .app{grid-template-columns:250px minmax(0,1fr)}
 body.nospec #specPane{display:none}
 nav{overflow:auto;border-right:1px solid var(--line);padding:6px 10px 24px}
 nav h2{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--mute);margin:16px 8px 4px}
 nav a{display:block;padding:6px 10px;border-radius:8px;color:var(--ink);text-decoration:none;font-size:14px}
-nav a{font-family:var(--mono);font-size:13px}nav a small{display:block;color:var(--mute);font:12px/1.35 var(--sans)}
+nav a{font-family:var(--mono);font-size:13px}nav a small{display:block;color:var(--mute);font:12px/1.35 var(--sans);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 nav a:hover{background:var(--card)}
 nav a.on{background:var(--ink);color:#fff}nav a.on small{color:#d4d4d8}
-.legend{margin:18px 8px 0;color:var(--mute);font-size:13px}
+.help{margin:18px 8px 0;color:var(--mute);font-size:13px}
+.help summary{cursor:pointer}
+.legend{margin-top:6px}
 .legend div{display:flex;gap:8px;align-items:center;margin:4px 0}
 .legend i{display:inline-block;width:12px;height:12px;border-radius:3px;border:1.5px solid}
 .legend svg{flex:0 0 40px}
@@ -29,17 +56,18 @@ nav a.on{background:var(--ink);color:#fff}nav a.on small{color:#d4d4d8}
 .bar button{font:13px var(--sans);border:1px solid var(--line);background:var(--card);border-radius:7px;padding:3px 10px;cursor:pointer;color:var(--ink)}
 .bar button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
 .bar .grow{flex:1}
-#info{padding:8px 14px;border-bottom:1px solid var(--line);background:#fffdf3;font-size:13px;min-height:38px}
-#info .what{font:12.5px var(--mono);overflow-wrap:anywhere}
-#info .where{color:var(--mute);margin-top:2px}
-#info a{color:var(--service);cursor:pointer;text-decoration:none;margin-right:12px}
+#tabs{display:flex;gap:6px 10px;flex-wrap:wrap}
 #spec{flex:1;min-height:0;overflow:auto;background:var(--card);font:12.5px/1.55 var(--mono);padding:8px 0 40px}
 .ln{display:flex;white-space:pre;padding-right:16px}
 .ln .no{flex:0 0 46px;text-align:right;padding-right:12px;color:#b4b4ae;user-select:none}
 .ln.fn{background:#f3f6fd}
 .ln.hl{background:#fde68a}
 .ln.def{background:#dbeafe}
-.ln .c{color:#7a828b}.ln .k{color:#a626a4}.ln .r{color:#986801}.ln .s{color:#50734a}
+.ln .c{color:#7a828b}.ln .k{color:#a626a4}.ln .r{color:#986801}.ln .s{color:#50734a}.ln .ref{color:#bdbdb6}
+.ln .lk{color:inherit;text-decoration:none;cursor:pointer;border-radius:3px}
+.ln .lk:hover{background:#dbeafe;text-decoration:underline}
+#tip{position:fixed;z-index:9;display:none;max-width:560px;background:var(--ink);color:#fff;border-radius:8px;padding:8px 11px;font:12px/1.5 var(--mono);white-space:pre-wrap;pointer-events:none;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+#tip small{display:block;font:12px/1.4 var(--sans);color:#d4d4d8;margin-top:5px;white-space:normal}
 #stage{flex:1;min-height:0;overflow:auto;background:var(--bg);position:relative}
 #head{position:sticky;top:0;z-index:2;background:var(--bg);border-bottom:1px solid var(--line)}
 #head svg,#diagram svg{display:block}
@@ -73,6 +101,28 @@ svg .sep{stroke-width:1;stroke-dasharray:3 4}
 .fk-for{stroke:#c4b5fd}svg .hk-for .c-k{fill:#6d28d9}
 .fk-atomic{stroke:#5eb8ae}svg .hk-atomic .c-k{fill:#0f766e}
 svg .fk-atomic.frame{stroke-width:1.6}
+svg.map .arr{stroke-width:1.3;opacity:.45}
+svg.map .me path:last-child{opacity:.55}
+svg.map.heat .me{opacity:.1}
+svg.map.heat .me.hot{opacity:1}
+svg.map .me.hot .arr{opacity:1;stroke-width:2}
+svg.map .me.hot path:last-child{opacity:1}
+svg.map.heat [data-key]:not(.hot){opacity:.3}
+svg.map .mn,svg.map .ms,svg.map .mr{cursor:pointer}
+svg.map .mn:hover rect{stroke-width:2.2}
+svg.map .mc{fill:#fff}
+svg.map [data-toggle]{cursor:pointer;fill:var(--ink)}
+svg.map [data-toggle]:hover{text-decoration:underline}
+svg.map .mt{font:600 15px var(--sans)}
+svg.map .mh{font:600 13px var(--sans)}
+svg.map .mk{font:11px var(--sans);fill:var(--mute)}
+svg.map .ml{font:600 10.5px var(--sans);fill:var(--mute);letter-spacing:.06em}
+svg.map .mr:hover .hit,svg.map .ms:hover .hit,svg.map .mr.hot .hit{fill:#ecece6;opacity:.7}
+svg.map .mr.pin .hit{fill:#fde68a;opacity:.8}
+#head [data-part],nav h2[data-part]{cursor:pointer}
+nav h2[data-part]:hover{color:var(--ink)}
+#mapAll,body.mapping #mNone,body.mapping #mAll{display:none}
+body.mapping.one #mapAll{display:inline-block}
 html.shot,html.shot body{height:auto}
 body.shot{display:block}
 body.shot .app{display:flex;align-items:flex-start}
@@ -81,35 +131,258 @@ body.shot #specPane{flex:0 0 520px}
 body.shot #spec,body.shot #stage{overflow:visible}
 body.shot #head{position:static}
 </style></head><body>
-<header>
-<h1>__TITLE__</h1>
-<span>Drawn from the spec by <code>skel seq --html</code>. Click a step to see its line in the spec, click “+ open” on a call to draw what it does.</span>
-</header>
 <div class="app">
-<nav><div id="nav"></div><div class="legend" id="legend"></div></nav>
+<nav><div class="brand">Flows<span><button id="mapBtn">Map</button> <button id="helpBtn">Concepts</button></span></div><div id="nav"></div><details class="help"><summary>Legend and keys</summary><div class="legend" id="legend"></div></details></nav>
 <section class="pane" id="specPane">
-  <div class="bar" id="tabs"></div>
-  <div id="info"></div>
+  <div class="bar"><span id="tabs"></span><span class="grow"></span><button id="backBtn" hidden>← Back</button></div>
   <div id="spec"></div>
+  <div id="split" title="Drag to resize. Double-click to reset."></div>
 </section>
 <section class="pane" style="border-right:0">
   <div class="bar"><b id="flowTitle"></b><span id="counts"></span><span class="grow"></span>
-    <button id="mAuto" title="Open every call once; a call drawn earlier stays closed">Each call once</button><button id="mAll">Open all</button><button id="mNone" title="Only the calls between components: every call closed">Outline</button>
-    <button id="prevBtn" title="Previous step (↑ or k)">↑</button><button id="nextBtn" title="Next step (↓ or j)">↓</button>
-    <button id="specBtn">Hide spec</button><button id="copyBtn" title="Copy this flow as a Mermaid sequenceDiagram">Copy Mermaid</button>
+    <button id="mapAll">All components</button><button id="mNone">Fold all</button><button id="mAll">Unfold all</button>
+    <button id="specBtn">Hide spec</button>
   </div>
   <div id="stage"><div id="head"></div><div id="diagram"></div></div>
 </section>
 </div>
+<div id="tip"></div>
+<aside id="help"><header><b>Concepts</b><button id="helpClose">Close</button></header><div id="helpBody"></div></aside>
 <script>
 const FLOWS = /*__FLOWS__*/[];
 const SOURCES = /*__SOURCES__*/[];
+const LINKS = /*__LINKS__*/{};
+const PARTS = /*__PARTS__*/[];
+const INTRO = {
+  code: `type Item
+error Declined
+
+actor Bank {
+  fn charge(item: Item) ! Declined
+}
+
+service Shop {
+  saved sold: [Item]
+
+  entry fn buy(item: Item) ! Declined {
+    Bank.charge(item)?
+    sold = sold + [item]
+  }
+}`,
+  points: [
+    ["Who", "Shop is a service we run. Bank is another system, known only by what can be called on it."],
+    ["What happens", "buy is an entry, so it is a flow in the list on the left. It charges the bank, then records the item."],
+    ["What is remembered", "sold, which survives a restart because it is saved."],
+    ["What can go wrong", "The bank declines. The ? passes that on to whoever called buy, so buy has to list it after !."],
+  ],
+};
+const GROUPS = [
+  {title: "Who", about: "The running things. Each one is a lane in the diagram.", ids: ["component", "per", "guard"]},
+  {title: "What happens", about: "The operations, and the steps inside them.", ids: ["entry", "fn", "spawn", "time", "note"]},
+  {title: "What is remembered", about: "State, its shape, and the changes it is allowed to make.", ids: ["state", "type", "atomic"]},
+  {title: "What can go wrong", about: "Named failures, and what each caller does about them.", ids: ["error", "catch"]},
+  {title: "Everything else", about: "Reads like any programming language.", ids: ["branch", "file", "ref"]},
+];
+const CONCEPTS = [
+  {id: "component", title: "Component", words: ["service", "client", "actor", "store"],
+   short: "A running thing: a service, an app, another system or a database.",
+   text: "Everything in a spec happens in a component. A service is something you run and describe in full. A client is where a flow starts: an app, a person, a script. An actor is another system, described only by what can be called on it. A store is a database.",
+   checks: "One component can call only the entries of another. An actor or a store has no state and no fn with a body, so no flow starts there. Only a store can run atomic.",
+   code: `service Orders {
+  entry fn pay(id: OrderId) -> State ! NotFound { ... }
+}
+client App {
+  entry fn tap_pay(id: OrderId) -> Screen { ... }
+}
+actor Bank {
+  fn charge(id: OrderId) -> ChargeId ! Declined
+}
+store Db {
+  fn order(id: OrderId) -> Order?
+}`,
+   draws: "Each component is a lane, coloured by its kind."},
+  {id: "entry", title: "Entry", words: ["entry"],
+   short: "An operation that starts from outside the component.",
+   text: "An entry is the public surface of a component: an API call, a button, an incoming message, a timer. Every entry is a flow you can open and draw.",
+   checks: "Logic that is not an entry and that nothing calls is reported, so every line of a spec belongs to some flow.",
+   code: `service Orders {
+  entry fn cancel(id: OrderId) -> Refund ! NotFound, TooLate {
+    ...
+  }
+}`,
+   draws: "The list on the left is the entries. Opening one draws everything it does."},
+  {id: "fn", title: "Fn: logic or a fact", words: ["fn", "return", "mut"],
+   short: "Logic with a body, or a fact without one.",
+   text: "A fn with a body is logic the spec spells out. A fn without a body is a fact the spec takes as given, with a comment that says what it means. return ends a fn early; otherwise the last expression is its result. After = comes a body of one expression. A parameter is read-only unless it is marked mut.",
+   checks: "A fn that promises a result cannot reach its end without one. A parameter is changed if and only if it is marked mut.",
+   code: `// Older than the refund window.
+fn too_old(order: Order) -> Bool
+
+fn refund_of(order: Order) -> Refund {
+  if too_old(order) { return NothingToRefund }
+  Refunded
+}
+
+fn is_paid(order: Order) -> Bool = order.state == Paid`,
+   draws: "A fn of the same component is drawn in place as \u201cfn name\u201d. A fact is not drawn. A return inside a called component is the dashed arrow back to the caller."},
+  {id: "type", title: "Type", words: ["type", "transitions"],
+   short: "The vocabulary: ids, records, choices, and the state changes that are allowed.",
+   text: "A bare type is an id. Braces make a record, and ? marks something that may be absent. A | lists the choices of a type, and transitions lists the only changes a field of that type may make. After a fn signature, where says which of the choices a field must already be.",
+   checks: "Two ids of different types cannot be mixed up. A value that may be absent has to be unwrapped before it is used. A change that transitions does not list is rejected, and so is a call that cannot show what where asks for.",
+   code: `type OrderId
+type Order { id: OrderId, state: State, gift: Str? }
+type State = Draft | Paid | Shipped
+  transitions { Draft -> Paid, Paid -> Shipped }
+
+fn ship(mut order: Order) where order.state in Paid {
+  order.state = Shipped
+}`,
+   draws: ""},
+  {id: "error", title: "Error", words: ["error", "fail"],
+   short: "A named way to fail.",
+   text: "Errors are declared once. A fn lists after ! the ones it can fail with, and fail ends it with one of them.",
+   checks: "A fn can fail with every error its signature lists and with no other, so the signature is the whole story.",
+   code: `error NotFound, Declined
+
+entry fn pay(id: OrderId) -> State ! NotFound, Declined {
+  let Some(order) = Db.order(id) else { fail NotFound }
+  ...
+}`,
+   draws: "A failure is a red row, and a red dashed arrow back to the caller."},
+  {id: "catch", title: "Handling a failure", words: ["catch"],
+   short: "Every call that can fail says what happens then.",
+   text: "A ? after the call passes its errors on to the caller. catch handles them on the spot, one arm per error, and _ takes the rest.",
+   checks: "A call that can fail must have one or the other, and a catch must handle every error the call can fail with. No failure is dropped without a line that says so.",
+   code: `let charge = Bank.charge(id)?
+Mail.send(receipt) catch {
+  Unavailable => note "retried later"
+}`,
+   draws: "A catch is a red frame with one section per error."},
+  {id: "state", title: "State", words: ["var", "saved"],
+   short: "What a component remembers.",
+   text: "var and saved declare the state a component holds. Its fns read and assign it like a variable. var is in memory and a restart loses it; saved survives one.",
+   checks: "Only the component's own fns can read or change its state.",
+   code: `service Cart {
+  var items: [Item]
+  saved coupon: Code?
+
+  entry fn add(item: Item) {
+    items = items + [item]
+  }
+}`,
+   draws: "Every change to state is a note on the component's lane."},
+  {id: "per", title: "Per: one for each", words: ["per"],
+   short: "One instance of a component for each key.",
+   text: "Each key has its own state, and the key is a name in scope inside the component. From outside, Name[key] says which one. Between two components that are per the same type the key is left out and means \u201cmine\u201d.",
+   checks: "A call from outside that does not say which one is rejected.",
+   code: `service Session per user: UserId {
+  var cart: [Item]
+  entry fn add(item: Item) { cart = cart + [item] }
+}
+
+client Web {
+  entry fn click(user: UserId, item: Item) {
+    Session[user].add(item)
+  }
+}`,
+   draws: ""},
+  {id: "spawn", title: "Spawn: not waited for", words: ["spawn"],
+   short: "Start a call and do not wait for it.",
+   text: "What follows does not depend on the spawned call, and it gives no result.",
+   checks: "Its errors cannot be passed on with ?, because nobody is waiting: they are handled on the spot with catch.",
+   code: `entry fn checkout(order: Order) {
+  Db.save(order)
+  spawn Mail.send_receipt(order) catch {
+    Unavailable => note "logged"
+  }
+}`,
+   draws: "An arrow marked \u201cnot waited for\u201d, with no answer coming back."},
+  {id: "time", title: "Time", words: ["every", "loop", "wait"],
+   short: "Things that happen on a clock.",
+   text: "every makes an entry run on a timer. loop runs until a return or fail inside it, and wait pauses. Durations are written 750ms, 15s, 1m, 24h, 14d.",
+   checks: "every is only for an entry with a body, because a timer starts a flow from outside.",
+   code: `entry fn heartbeat() every 20s {
+  Peer.ping() catch { Offline => reconnect() }
+}
+
+entry fn stay_connected() {
+  loop {
+    Peer.connect() catch { Offline => note "logged" }
+    wait 5s
+  }
+}`,
+   draws: "A loop is a frame marked \u201cforever\u201d."},
+  {id: "guard", title: "Guard", words: ["guard", "open"],
+   short: "A check every public call of a component must pass.",
+   text: "Every entry runs the guard first, takes the guard's parameters before its own, and can fail with its errors. open exempts one entry.",
+   checks: "No entry can skip the guard by accident: the ones that do are the ones marked open. open without a guard is rejected.",
+   code: `service Admin guard signed_in {
+  fn signed_in(token: Token) ! Unauthorized { ... }
+
+  entry fn delete(id: UserId) { ... }
+  open entry fn health() -> Status { ... }
+}`,
+   draws: "The guard is the first step of every guarded flow."},
+  {id: "branch", title: "Decisions and loops", words: ["if", "else", "match", "let", "for", "in", "where"],
+   short: "Branch, repeat, or pick the entries of a list that pass a test.",
+   text: "let with else binds a value that is there and leaves otherwise; if let runs a block when it is there. for runs once for each entry of a list or map. Square brackets with where pick the entries that pass a test, and count, any and first say how many there are, whether there is one, and which is first.",
+   checks: "A match must cover every case, and a let whose pattern may not fit needs an else that leaves.",
+   code: `let Some(order) = Db.order(id) else { fail NotFound }
+if let Some(coupon) = order.coupon { apply(coupon) }
+match order.state {
+  Draft => order.state = Paid
+  Paid | Shipped => return order.state
+}
+for item in order.items { Stock.reserve(item) }
+let waiting = [order in orders where order.state != Shipped]
+if any([(_, user) in users where user.admin]) { ... }`,
+   draws: "Each decision or loop is a frame, with its condition on the lane that decides."},
+  {id: "atomic", title: "Atomic", words: ["atomic"],
+   short: "One transaction on a store.",
+   text: "All of it happens or none of it: fail rolls back, return commits.",
+   checks: "Inside, nothing but that store can be reached, not even through a fn that is called, so a transaction never waits on another system.",
+   code: `atomic Db {
+  let Some(order) = Db.order(id) else { fail NotFound }
+  if order.state != Draft { return order.state }
+  order.state = Paid
+  Db.put(order)
+}`,
+   draws: "A green frame marked as one transaction."},
+  {id: "note", title: "Note", words: ["note"],
+   short: "Something the code does that the types do not show.",
+   text: "Use it for behaviour worth knowing that has no branch. The text can name values in braces.",
+   checks: "A name in braces has to exist, so a note cannot go stale without the check failing.",
+   code: `note "the charge for {order.id} is refunded by the nightly sweep"`,
+   draws: "An italic line on the lane."},
+  {id: "file", title: "Files and constants", words: ["import", "const"],
+   short: "Other files and named values.",
+   text: "import brings in every declaration of another file. Names are global across the files of a spec.",
+   checks: "Two declarations with the same name are rejected, so a name means one thing everywhere. A type, error or const that nothing uses is reported.",
+   code: `import "orders.skel"
+const refund_window = 14d`,
+   draws: ""},
+  {id: "ref", title: "Code reference", words: ["@"],
+   short: "Where the code that this describes lives.",
+   text: "A file, relative to the spec, and after # a text that file contains. Inside a component whose header names a file, a reference can be just the # part.",
+   checks: "The check fails when the file or the text is gone, so a renamed function is noticed.",
+   code: `service Orders @ "../orders/pay.go" {
+  entry fn pay(id: OrderId) @ "#func Pay" { ... }
+}`,
+   draws: ""},
+];
+const KW = {};
+for (const concept of CONCEPTS) for (const word of concept.words) KW[word] = concept;
+const USES = (LINKS.uses || []).map(list => { const lines = {}; for (const use of list) (lines[use[0]] = lines[use[0]] || []).push(use.slice(1)); return lines; });
 const esc = s => String(s).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
 const MONO = 'ui-monospace, SFMono-Regular, Menlo, Consolas, "DejaVu Sans Mono", monospace', SANS = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
 const FONT = {m: "12.5px " + MONO, b: "600 12.5px " + MONO, d: "12.5px " + MONO, e: "600 12.5px " + MONO, i: "italic 13px " + SANS, k: "600 12px " + SANS, t: "600 11.5px " + SANS};
 const LH = 17, BG = "#f7f7f5";
 const KIND = {client: "client app", service: "service", store: "store", actor: "other system", fn: "function"};
-const state = {flow: null, ui: {open: {}, mode: "auto"}, sel: null, file: null, order: [], steps: {}};
+const state = {flow: null, ui: {open: {}, mode: "none"}, sel: null, file: null, order: [], steps: {}, map: null, pin: null};
+const PART = {}, INTO = {}, FLOW = {};
+for (const part of PARTS) PART[part.name] = part;
+for (const flow of FLOWS) FLOW[flow.id] = flow;
+for (const part of PARTS) for (const fn of part.fns) if (fn.entry) for (const [to, name] of fn.calls) ((INTO[to] = INTO[to] || {})[name] = INTO[to][name] || []).push([part.name, fn.name]);
 let pen = null;
 try { pen = document.createElement("canvas").getContext("2d"); } catch (e) {}
 function tw(text, cls) {
@@ -164,13 +437,8 @@ function failures(steps, out) {
   return out;
 }
 function plan(flow, ui, avail) {
-  const used = new Set([flow.lanes[0].name]), seen = new Set(), steps = {};
-  const isOpen = (id, key, helper) => {
-    const user = ui.open[id];
-    const open = user !== undefined ? user : ui.mode === "all" ? true : ui.mode === "none" ? helper : !seen.has(key);
-    if (open) seen.add(key);
-    return open;
-  };
+  const used = new Set([flow.lanes[0].name]), steps = {};
+  const isOpen = id => ui.open[id] !== undefined ? ui.open[id] : ui.mode === "all";
   const visible = (list, path) => list.map((s, i) => {
     const id = path + i, nd = {s, id};
     steps[id] = s;
@@ -258,6 +526,7 @@ function plan(flow, ui, avail) {
       if (s.t === "call") {
         const runs = [[s.name, "b"], ["(" + s.args.join(", ") + ")", "d"]];
         if (s.reply === "again") runs.push(["  ↻ runs again", "i"]);
+        if (s.detached) runs.push(["  ⇢ not waited for", "i"]);
         if (nd.count !== undefined) runs.push(toggle(nd));
         const call = arrowRow(nd, "call", s.from, s.to, runs, K[s.from], ++num);
         if (nd.count === undefined) { out.push(call); continue; }
@@ -266,7 +535,7 @@ function plan(flow, ui, avail) {
         lvl[s.to]--;
         const last = kids[kids.length - 1], closed = last && last.type === "row" && last.part === "exit" && last.to === s.from;
         const span = {type: "span", lane: s.to, level: lvl[s.to], kids: [call, ...kids]};
-        if (!closed) {
+        if (!closed && !s.detached) {
           const fails = nd.open ? [] : [...failures(s.reply.steps, new Set())];
           const result = s.reply.result === "done" ? "" : s.reply.result;
           const runs = [[result, "d"]];
@@ -275,7 +544,7 @@ function plan(flow, ui, avail) {
         }
         out.push(bounds(span));
       } else if (s.t === "helper") {
-        const head = selfRow(nd, s.lane, [["fn ", "k"], [s.name, "b"], toggle(nd)], "fn");
+        const head = selfRow(nd, s.lane, [["fn ", "k"], [s.name, "b"], ...(s.detached ? [["  ⇢ not waited for", "i"]] : []), toggle(nd)], "fn");
         lvl[s.lane]++;
         const kids = nd.open ? build(nd.kids) : [];
         lvl[s.lane]--;
@@ -354,61 +623,240 @@ function plan(flow, ui, avail) {
   paint([root], BG, 0);
   const box = Math.min(pitch - 16, 176), headH = 50;
   const head = '<svg xmlns="http://www.w3.org/2000/svg" width="' + vw + '" height="' + headH + '" viewBox="' + vx + " 0 " + vw + " " + headH + '">' +
-    lanes.map(l => '<line class="life" x1="' + X[l.name] + '" y1="42" x2="' + X[l.name] + '" y2="' + headH + '"/><g><title>' + esc(l.name + ": " + KIND[l.kind]) + '</title><rect class="b-' + l.kind + '" x="' + (X[l.name] - box / 2) + '" y="6" width="' + box + '" height="37" rx="8" stroke-width="1.4"/><text class="pn" x="' + X[l.name] + '" y="22">' + esc(l.name) + '</text><text class="pk" x="' + X[l.name] + '" y="36">' + KIND[l.kind] + "</text></g>").join("") + "</svg>";
+    lanes.map(l => '<line class="life" x1="' + X[l.name] + '" y1="42" x2="' + X[l.name] + '" y2="' + headH + '"/><g' + (PART[l.name] ? ' data-part="' + esc(l.name) + '"' : "") + '><title>' + esc(l.name + ": " + KIND[l.kind]) + '</title><rect class="b-' + l.kind + '" x="' + (X[l.name] - box / 2) + '" y="6" width="' + box + '" height="37" rx="8" stroke-width="1.4"/><text class="pn" x="' + X[l.name] + '" y="22">' + esc(l.name) + '</text><text class="pk" x="' + X[l.name] + '" y="36">' + KIND[l.kind] + "</text></g>").join("") + "</svg>";
   const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + vw + '" height="' + height + '" viewBox="' + vx + " 0 " + vw + " " + height + '">' +
     frames.join("") + lanes.map(l => '<line class="life" x1="' + X[l.name] + '" y1="0" x2="' + X[l.name] + '" y2="' + height + '"/>').join("") + bars.join("") + rows.join("") + "</svg>";
   const ids = [];
   for (const b of order) if (ids[ids.length - 1] !== b.nd.id) ids.push(b.nd.id);
   return {head, svg, order: ids, steps, shown, total: total(flow.steps), lanes: n, width: vw, height};
 }
-function describe(s) {
-  if (s.t === "call") return s.from + " → " + s.to + ": " + s.name + "(" + s.args.join(", ") + ")";
-  if (s.t === "helper") return s.lane + ": " + s.name;
-  if (s.t === "note") return s.lane + ": note \"" + s.text + "\"";
-  if (s.t === "exit") return s.lane + (s.to ? " → " + s.to : "") + ": " + (s.fn ? s.fn + (s.fail ? " fails " : " returns ") : s.fail ? "fail " : "return ") + s.text;
-  return s.lane + ": " + s.kind + " " + (s.subject || s.branches.map(b => b.label).join(" / "));
+function folds(steps, path, depth, parent, out) {
+  steps.forEach((s, i) => {
+    const id = path + i, inner = s.t === "call" && s.reply && s.reply !== "again" ? s.reply.steps : s.t === "helper" ? s.steps : null;
+    if (inner) { out.push({id, depth, parent, count: total(inner)}); folds(inner, id + ".", depth + 1, id, out); }
+    else if (s.t === "group") s.branches.forEach((b, j) => folds(b.steps, id + "-" + j + ".", depth, parent, out));
+  });
+  return out;
+}
+function startFolds(flow) {
+  const asked = new URLSearchParams(location.search).get("open");
+  if (asked === "all" || asked === "none") return {open: {}, mode: asked};
+  const stage = document.getElementById("stage"), shot = document.body.classList.contains("shot");
+  const avail = Math.max(420, stage.clientWidth || 900), limit = (shot ? innerHeight : stage.clientHeight || 700) - 60;
+  const all = folds(flow.steps, "", 0, null, []), open = {};
+  for (const fold of all) open[fold.id] = false;
+  for (const fold of all.slice().sort((a, b) => a.depth - b.depth || a.count - b.count)) {
+    if (fold.parent !== null && !open[fold.parent]) continue;
+    open[fold.id] = true;
+    if (plan(flow, {open, mode: "none"}, avail).height > limit) { open[fold.id] = false; break; }
+  }
+  return {open, mode: "none"};
 }
 const base = path => path.split("/").pop();
 const label = i => SOURCES.filter(src => base(src.name) === base(SOURCES[i].name)).length > 1 ? SOURCES[i].name : base(SOURCES[i].name);
-function paintLine(line) {
-  const at = /^\s*@/.test(line), cut = at ? -1 : line.indexOf("//");
-  const code = cut >= 0 ? line.slice(0, cut) : line, note = cut >= 0 ? line.slice(cut) : "";
-  if (at) return '<span class="r">' + esc(code) + "</span>";
-  return code.split(/("(?:[^"\\]|\\.)*")/).map((p, i) => i % 2 ? '<span class="s">' + esc(p) + "</span>" : esc(p).replace(/\b(entry|fn|let|else|if|match|for|in|atomic|return|fail|note|catch|where|mut|type|error|service|client|store|actor|import|const|transitions)\b/g, '<span class="k">$1</span>')).join("") + (note ? '<span class="c">' + esc(note) + "</span>" : "");
+function runsOf(line) {
+  if (/^\s*@/.test(line)) return [[line, "r"]];
+  const cut = line.indexOf("//"), code = cut >= 0 ? line.slice(0, cut) : line, runs = [];
+  code.split(/("(?:[^"\\]|\\.)*")/).forEach((part, i) => {
+    const last = runs[runs.length - 1];
+    if (i % 2 && last && !last[1] && last[0].endsWith(" @ ")) { last[0] = last[0].slice(0, -3); runs.push([" @ " + part, "ref"]); }
+    else if (i % 2) runs.push([part, "s"]);
+    else part.split(/\b(entry|fn|let|else|if|match|for|in|atomic|return|fail|note|catch|where|mut|type|error|service|client|store|actor|import|const|transitions|per|var|saved|spawn|every|loop|wait|guard|open)\b/).forEach((word, j) => { if (word) runs.push([word, j % 2 ? "k" : ""]); });
+  });
+  if (cut >= 0) runs.push([line.slice(cut), "c"]);
+  return runs;
+}
+function paintLine(line, links) {
+  let at = 0, out = "";
+  const emit = (text, cls, def) => {
+    const word = cls === "k" ? text : cls === "ref" || cls === "r" ? "@" : "";
+    const inner = cls ? '<span class="' + cls + '"' + (word ? ' data-kw="' + word + '"' : "") + ">" + esc(text) + "</span>" : esc(text);
+    out += def === undefined ? inner : '<a class="lk" data-def="' + def + '">' + inner + "</a>";
+  };
+  for (const [text, cls] of runsOf(line)) {
+    let from = 0;
+    for (const [c0, c1, def] of links) {
+      const a = Math.max(c0 - at, from), b = Math.min(c1 - at, text.length);
+      if (a >= b) continue;
+      if (a > from) emit(text.slice(from, a), cls);
+      emit(text.slice(a, b), cls, def);
+      from = b;
+    }
+    if (from < text.length) emit(text.slice(from), cls);
+    at += text.length;
+  }
+  return out;
 }
 function showSpec(file, line, def) {
   const el = document.getElementById("spec");
   if (state.file !== file) {
     state.file = file;
-    el.innerHTML = SOURCES[file].text.split("\n").map((text, i) => '<div class="ln" id="L' + (i + 1) + '"><span class="no">' + (i + 1) + "</span><span>" + paintLine(text) + "</span></div>").join("");
+    el.innerHTML = SOURCES[file].text.split("\n").map((text, i) => '<div class="ln" id="L' + (i + 1) + '"><span class="no">' + (i + 1) + "</span><span>" + paintLine(text, (USES[file] || {})[i + 1] || []) + "</span></div>").join("");
     document.getElementById("tabs").innerHTML = SOURCES.map((src, i) => '<button data-file="' + i + '" class="' + (i === file ? "on" : "") + '">' + esc(label(i)) + "</button>").join("");
   }
   for (const old of el.querySelectorAll(".hl,.def,.fn")) old.classList.remove("hl", "def", "fn");
   const mark = (n, cls) => { const row = document.getElementById("L" + n); if (row) row.classList.add(cls); return row; };
-  if (def) mark(def, "def");
-  const row = mark(line, state.sel === null ? "fn" : "hl");
+  const target = def ? mark(def, "def") : null;
+  const row = mark(line, state.sel === null ? "fn" : "hl") || target;
   if (row && row.scrollIntoView) { el.scrollTop = Math.max(0, row.offsetTop - el.offsetTop - (state.sel === null ? 30 : el.clientHeight / 3)); }
 }
 function showInfo() {
-  const f = state.flow, s = state.sel === null ? null : state.steps[state.sel], el = document.getElementById("info");
-  if (!s) {
-    el.innerHTML = '<div class="what">' + esc(f.id) + '</div><div class="where">' + esc(label(f.flow.file) + ":" + f.flow.line) + " · no step selected</div>";
-    showSpec(f.flow.file, f.flow.line);
-    return;
+  const f = state.flow, s = state.sel === null ? null : state.steps[state.sel];
+  if (!s) showSpec(f.flow.file, f.flow.line);
+  else showSpec(s.file, s.line, s.def && s.def.file === s.file ? s.def.line : 0);
+}
+function mapEdge(x1, y1, x2, y2, d1, d2, kind, ends) {
+  const dx = Math.max(34, Math.abs(x2 - x1) * .5), tip = x2 - d2 * 7;
+  return '<g class="me" data-ends="' + ends + '"><path class="arr a-' + kind + '" d="M' + x1 + " " + y1 + "C" + (x1 + d1 * dx) + " " + y1 + " " + (tip - d2 * dx) + " " + y2 + " " + tip + " " + y2 + '"/><path class="f-' + kind + '" d="M' + x2 + " " + y2 + "l" + (-d2 * 9) + ' -4.5v9z"/></g>';
+}
+function mapAll(avail) {
+  const out = {}, inn = {}, rank = {}, uses = {};
+  for (const p of PARTS) { out[p.name] = new Set(); inn[p.name] = new Set(); uses[p.name] = []; }
+  for (const p of PARTS) for (const f of p.fns) if (f.entry) for (const [to] of f.calls) if (PART[to]) { out[p.name].add(to); inn[to].add(p.name); }
+  const outside = p => p.kind === "actor" || p.kind === "store", owner = p => outside(p) && inn[p.name].size === 1 ? [...inn[p.name]][0] : null;
+  for (const p of PARTS) if (owner(p)) uses[owner(p)].push(p.name);
+  const shown = PARTS.filter(p => !owner(p));
+  let wave = shown.filter(p => p.kind === "client").map(p => p.name);
+  for (const name of wave) rank[name] = 0;
+  for (let r = 1; wave.length; r++) {
+    const next = [];
+    for (const name of wave) for (const to of out[name]) if (rank[to] === undefined && PART[to].kind === "service") { rank[to] = r; next.push(to); }
+    wave = next;
   }
-  const def = s.def ? '<a data-go="' + s.def.file + ":" + s.def.line + '">definition ' + esc(label(s.def.file) + ":" + s.def.line) + "</a>" : s.t === "call" ? "no body in the spec: a given fact" : "";
-  el.innerHTML = '<div class="what">' + esc(describe(s)) + '</div><div class="where"><a data-go="' + s.file + ":" + s.line + '">' + esc(label(s.file) + ":" + s.line) + "</a>" + def + "</div>";
-  showSpec(s.file, s.line, s.def && s.def.file === s.file ? s.def.line : 0);
+  for (const p of shown) if (p.kind === "service" && rank[p.name] === undefined) rank[p.name] = 1;
+  for (const p of shown) if (rank[p.name] === undefined) rank[p.name] = 1 + Math.max(0, ...[...inn[p.name]].map(from => rank[from]));
+  const byRank = [];
+  for (const p of shown) (byRank[rank[p.name]] = byRank[rank[p.name]] || []).push(p.name);
+  const cols = byRank.filter(names => names && names.length), col = {}, at = {};
+  const M = 24, H = 37, G = 14, pitch = Math.max(170, (avail - 2 * M) / cols.length), w = Math.round(Math.min(190, pitch - 50));
+  cols.forEach((names, c) => names.forEach(name => {
+    const lines = uses[name].length ? wrap([["uses", "k"], ...uses[name].map(other => [other, "d", other])], w - 20, 6) : [];
+    col[name] = c;
+    at[name] = {x: Math.round(M + pitch * (c + .5)), y: 0, h: H + (lines.length ? lines.length * LH + 6 : 0), lines};
+  }));
+  const near = name => [...out[name], ...inn[name]].filter(other => at[other] && col[other] !== col[name]);
+  const stack = (names, want) => {
+    const wanted = {};
+    for (const name of names) wanted[name] = want(name);
+    names.sort((a, b) => wanted[a] - wanted[b]);
+    let floor = -Infinity;
+    for (const name of names) { at[name].y = Math.max(wanted[name], floor); floor = at[name].y + at[name].h + G; }
+  };
+  for (const names of cols) stack(names, name => names.indexOf(name) * 1e-3);
+  for (let pass = 0; pass < 6; pass++) {
+    for (const names of pass % 2 ? cols.slice().reverse() : cols) {
+      stack(names, name => { const others = near(name); return others.length ? others.reduce((sum, other) => sum + at[other].y, 0) / others.length : at[name].y; });
+    }
+  }
+  const top = Math.min(...shown.map(p => at[p.name].y));
+  for (const p of shown) at[p.name].y = Math.round(at[p.name].y - top + 20);
+  let edges = "";
+  for (const p of shown) for (const to of out[p.name]) {
+    if (!at[to]) continue;
+    const a = at[p.name], b = at[to], ya = a.y + H / 2, yb = b.y + H / 2, ends = "n:" + p.name + " n:" + to;
+    edges += col[to] > col[p.name] ? mapEdge(a.x + w / 2, ya - 5, b.x - w / 2, yb - 5, 1, 1, p.kind, ends)
+      : col[to] < col[p.name] ? mapEdge(a.x - w / 2, ya + 7, b.x + w / 2, yb + 7, -1, -1, p.kind, ends)
+      : mapEdge(a.x + w / 2, ya + 7, b.x + w / 2, yb - 5, 1, -1, p.kind, ends);
+  }
+  const nodes = shown.map(p => {
+    const {x, y, h, lines} = at[p.name];
+    return '<g class="mn" data-key="n:' + p.name + '" data-part="' + p.name + '"' + (p.about ? ' data-about="' + esc(p.about) + '"' : "") + '><rect class="b-' + p.kind + '" x="' + (x - w / 2) + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="8" stroke-width="1.4"/><text class="pn" x="' + x + '" y="' + (y + 16) + '">' + esc(p.name) + '</text><text class="pk" x="' + x + '" y="' + (y + 30) + '">' + KIND[p.kind] + "</text>" + textSvg(lines, x - w / 2 + 10, y + H) + "</g>";
+  }).join("");
+  const width = Math.round(2 * M + pitch * cols.length), height = Math.max(...shown.map(p => at[p.name].y + at[p.name].h)) + 30;
+  return {note: PARTS.length + " components", svg: '<svg class="map" xmlns="http://www.w3.org/2000/svg" width="' + width + '" height="' + height + '" viewBox="0 0 ' + width + " " + height + '">' + edges + nodes + "</svg>"};
+}
+function mapOne(part, avail) {
+  const M = 20, cw = Math.round(Math.max(250, Math.min(330, avail * .36))), sw = Math.round(Math.max(150, Math.min(210, (avail - cw - 2 * M - 110) / 2)));
+  const gap = Math.max(55, Math.round((avail - 2 * M - cw - 2 * sw) / 2)), xl = M, xc = xl + sw + gap, xr = xc + cw + gap, tx = xc + 14, top = 16;
+  const into = INTO[part.name] || {}, rows = part.fns.filter(f => f.entry || (!f.body && into[f.name])), hidden = part.fns.length - rows.length;
+  const tipOf = text => text ? ' data-about="' + esc(text) + '"' : "", hit = y => '<rect class="hit" x="' + (xc + 5) + '" y="' + y + '" width="' + (cw - 10) + '" height="22" rx="5"/>';
+  let y = top + 50, card = '<text class="mt" x="' + tx + '" y="' + (top + 24) + '">' + esc(part.name) + '</text><text class="mk" x="' + tx + '" y="' + (top + 40) + '">' + esc(KIND[part.kind] + (part.per ? ", one per " + part.per.split(":")[0] : "")) + "</text>";
+  if (part.about) { const lines = wrap([[part.about, "i"]], cw - 28, 4); card += textSvg(lines, tx, y); y += lines.length * LH + 8; }
+  const label = text => { card += '<text class="ml" x="' + tx + '" y="' + (y + 13) + '">' + text + "</text>"; y += 21; };
+  if (part.state.length) {
+    label("REMEMBERS");
+    for (const field of part.state) {
+      card += '<g class="ms" data-spec="' + field.file + ":" + field.line + '"' + tipOf(field.about) + ">" + hit(y) + '<text x="' + tx + '" y="' + (y + 15) + '"><tspan class="c-b">' + esc(field.name) + '</tspan><tspan class="c-d">: ' + esc(field.ty) + "</tspan></text>" + (field.saved ? '<text class="mk" text-anchor="end" x="' + (xc + cw - 14) + '" y="' + (y + 15) + '">saved</text>' : "") + "</g>";
+      y += 22;
+    }
+    y += 8;
+  }
+  label("OPERATIONS");
+  const rowY = {}, sides = {in: {}, out: {}}, edges = new Set();
+  for (const f of rows) {
+    const flow = FLOW[part.name + "." + f.name];
+    rowY[f.name] = y + 11;
+    card += '<g class="mr" data-key="r:' + f.name + '" data-spec="' + f.file + ":" + f.line + '"' + tipOf(f.about) + ">" + hit(y) + '<text x="' + tx + '" y="' + (y + 15) + '"><tspan class="c-b">' + esc(f.name) + "</tspan>" + (f.every ? '<tspan class="c-i" dx="8">every ' + esc(f.every) + "</tspan>" : "") + "</text>" + (flow ? '<text class="c-t" text-anchor="end" x="' + (xc + cw - 14) + '" y="' + (y + 15) + '" data-go="' + esc(flow.id) + '">flow ›</text>' : "") + "</g>";
+    y += 22;
+    const link = (side, other, name) => { const box = sides[side][other] = sides[side][other] || {fns: new Set(), ys: []}; box.fns.add(name); box.ys.push(rowY[f.name]); edges.add(side + " " + other + " " + f.name); };
+    for (const [from, name] of into[f.name] || []) link("in", from, name);
+    for (const [to, name] of f.calls) link("out", to, name);
+  }
+  if (hidden) { card += '<text class="mk" x="' + tx + '" y="' + (y + 16) + '">+ ' + hidden + " internal fn" + (hidden > 1 ? "s" : "") + "</text>"; y += 22; }
+  const bottom = y + 10, boxY = {};
+  let boxes = "", height = bottom;
+  for (const side of ["in", "out"]) {
+    const x = side === "in" ? xl : xr, mean = list => list.reduce((sum, v) => sum + v, 0) / list.length;
+    const list = Object.keys(sides[side]).map(name => { const lines = wrap([[[...sides[side][name].fns].join(" · "), "d"]], sw - 20, 3); return {name, lines, h: 30 + lines.length * LH, mid: mean(sides[side][name].ys)}; }).sort((a, b) => a.mid - b.mid);
+    if (!list.length) continue;
+    let by = Math.max(top, Math.round(mean(list.map(b => b.mid)) - list.reduce((sum, b) => sum + b.h + 10, -10) / 2));
+    for (const b of list) {
+      const other = PART[b.name] || {kind: "fn"};
+      boxY[side + ":" + b.name] = Math.round(by + b.h / 2);
+      boxes += '<g class="mn" data-key="' + side + ":" + b.name + '" data-part="' + b.name + '"' + tipOf(other.about) + '><rect class="b-' + other.kind + '" x="' + x + '" y="' + by + '" width="' + sw + '" height="' + b.h + '" rx="8" stroke-width="1.3"/><text class="mh" x="' + (x + 10) + '" y="' + (by + 19) + '">' + esc(b.name) + "</text>" + textSvg(b.lines, x + 10, by + 24) + "</g>";
+      by += b.h + 10;
+    }
+    height = Math.max(height, by);
+  }
+  const lines = [...edges].map(key => {
+    const [side, other, row] = key.split(" "), ends = side + ":" + other + " r:" + row;
+    return side === "in" ? mapEdge(xl + sw, boxY["in:" + other], xc - 1, rowY[row], 1, 1, (PART[other] || {kind: "fn"}).kind, ends) : mapEdge(xc + cw, rowY[row], xr - 1, boxY["out:" + other], 1, 1, part.kind, ends);
+  }).join("");
+  const width = xr + sw + M, count = side => Object.keys(sides[side]).length;
+  return {note: "called by " + count("in") + " · calls " + count("out"), svg: '<svg class="map" xmlns="http://www.w3.org/2000/svg" width="' + width + '" height="' + (height + 20) + '" viewBox="0 0 ' + width + " " + (height + 20) + '">' + lines + '<rect class="mc b-' + part.kind + '" x="' + xc + '" y="' + top + '" width="' + cw + '" height="' + (bottom - top) + '" rx="10" stroke-width="1.5"/>' + card + boxes + "</svg>"};
+}
+function heat(key) {
+  const svg = document.querySelector("#diagram svg.map");
+  if (!svg) return;
+  const keys = new Set(key ? [key] : []);
+  for (const edge of svg.querySelectorAll("[data-ends]")) {
+    const ends = edge.dataset.ends.split(" "), on = !!key && ends.includes(key);
+    edge.classList.toggle("hot", on);
+    if (on) for (const end of ends) keys.add(end);
+  }
+  for (const node of svg.querySelectorAll("[data-key]")) { node.classList.toggle("hot", keys.has(node.dataset.key)); node.classList.toggle("pin", node.dataset.key === state.pin); }
+  svg.classList.toggle("heat", !!key);
+}
+function drawMap() {
+  const stage = document.getElementById("stage"), part = PART[state.map];
+  const map = part ? mapOne(part, Math.max(640, stage.clientWidth || 900)) : mapAll(Math.max(420, stage.clientWidth || 900));
+  document.getElementById("head").innerHTML = "";
+  document.getElementById("diagram").innerHTML = map.svg;
+  document.getElementById("flowTitle").textContent = part ? part.name : "Map";
+  document.getElementById("counts").textContent = map.note;
+  state.order = []; state.steps = {};
+  heat(state.pin);
+  window.RENDERED = "map";
+}
+function openMap(name) {
+  state.map = PART[name] ? name : ""; state.sel = null; state.pin = null;
+  for (const a of document.querySelectorAll("#nav a")) a.classList.remove("on");
+  document.body.classList.add("mapping");
+  document.body.classList.toggle("one", !!state.map);
+  drawMap();
+  document.getElementById("stage").scrollTop = 0;
+  const part = PART[state.map];
+  showSpec(part ? part.file : state.file === null ? 0 : state.file, part ? part.line : 0);
 }
 function draw(keep) {
+  if (state.map !== null) return drawMap();
   const f = state.flow, stage = document.getElementById("stage"), top = stage.scrollTop;
   const p = plan(f.flow, state.ui, Math.max(420, stage.clientWidth || 900));
   state.order = p.order; state.steps = p.steps;
   document.getElementById("head").innerHTML = p.head;
   document.getElementById("diagram").innerHTML = p.svg;
   document.getElementById("flowTitle").textContent = f.id;
-  document.getElementById("counts").textContent = p.shown + " of " + p.total + " steps shown · " + p.lanes + " lanes";
-  for (const [id, mode] of [["mAuto", "auto"], ["mAll", "all"], ["mNone", "none"]]) document.getElementById(id).className = state.ui.mode === mode && !Object.keys(state.ui.open).length ? "on" : "";
+  document.getElementById("counts").textContent = p.shown === p.total ? p.total + " steps" : p.shown + " of " + p.total + " steps";
   if (keep) stage.scrollTop = top;
   window.RENDERED = f.id; window.PLAN = {width: p.width, height: p.height, shown: p.shown};
 }
@@ -423,7 +871,9 @@ function select(id, scroll) {
 }
 function openFlow(id, sel) {
   const f = FLOWS.find(x => x.id === id) || FLOWS[0];
-  if (state.flow !== f) { state.flow = f; state.ui = {open: {}, mode: state.ui.mode}; state.sel = null; }
+  state.map = null; state.pin = null;
+  document.body.classList.remove("mapping", "one");
+  if (state.flow !== f) { state.flow = f; state.ui = startFolds(f.flow); state.sel = null; }
   for (const a of document.querySelectorAll("#nav a")) a.classList.toggle("on", a.dataset.flow === f.id);
   draw(false);
   select(sel === undefined ? null : sel, true);
@@ -443,7 +893,10 @@ function move(d) {
 function legend() {
   const sw = (kind, label) => '<div><i style="background:var(--' + kind + "bg);border-color:var(--" + kind + ')"></i><span>' + label + "</span></div>";
   const ln = (cls, dash, label, head) => '<div><svg width="40" height="14" viewBox="0 0 40 14"><path class="arr ' + cls + (dash ? " dash" : "") + '" d="M2 7H32"/>' + head + "</svg><span>" + label + "</span></div>";
-  return "<div><b>Lanes</b></div>" + sw("client", "client app") + sw("service", "service with a spec") + sw("store", "store") + sw("actor", "other system, no spec") +
+  return "<div>Map: click a component to put it in the middle, with its callers on the left and what it calls on the right. Click a neighbour to move on to it.</div>" +
+    "<div>Click a step to see its line in the spec. “+ open” on a call draws what it does.</div>" +
+    "<div>↑ ↓ or j k: next step · Enter: open or close · Esc: clear</div>" +
+    "<div><b>Lanes</b></div>" + sw("client", "client app") + sw("service", "service with a spec") + sw("store", "store") + sw("actor", "other system, no spec") +
     "<div><b>Steps</b></div>" + ln("a-service", false, "a call", '<path class="f-service" d="M39 7l-9 -4.5v9z"/>') +
     ln("a-service", true, "the answer", '<path class="arr a-service" d="M31 2.5L38 7L31 11.5"/>') +
     ln("a-fail", true, "the call fails here", '<path class="arr a-fail" d="M31 2.5L38 7L31 11.5"/>') +
@@ -455,49 +908,122 @@ function legend() {
 function closest(e, attr) { const t = e.target; return t && t.closest ? t.closest("[" + attr + "]") : null; }
 let group = "", navHtml = "";
 for (const f of FLOWS) {
-  if (f.group !== group) { group = f.group; navHtml += "<h2>" + esc(group) + "</h2>"; }
+  if (f.group !== group) { group = f.group; navHtml += "<h2" + (PART[group] ? ' data-part="' + esc(group) + '" title="Show ' + esc(group) + ' on the map"' : "") + ">" + esc(group) + "</h2>"; }
   navHtml += '<a href="#' + f.id + '" data-flow="' + f.id + '">' + esc(f.id.split(".").pop()) + (f.about ? "<small>" + esc(f.about) + "</small>" : "") + "</a>";
 }
 document.getElementById("nav").innerHTML = navHtml;
 document.getElementById("legend").innerHTML = legend();
-document.getElementById("nav").onclick = e => { const a = closest(e, "data-flow"); if (a) { e.preventDefault(); openFlow(a.dataset.flow); } };
+const goMap = name => { location.hash = "#map" + (name ? "/" + name : ""); };
+document.getElementById("nav").onclick = e => { const h = closest(e, "data-part"); if (h) goMap(h.dataset.part); };
+document.getElementById("head").onclick = e => { const g = closest(e, "data-part"); if (g) goMap(g.dataset.part); };
+document.getElementById("mapBtn").onclick = () => goMap("");
+document.getElementById("mapAll").onclick = () => goMap("");
+document.getElementById("diagram").onmouseover = e => { const k = closest(e, "data-key"); heat(k ? k.dataset.key : state.pin); };
+document.getElementById("diagram").onmouseleave = () => heat(state.pin);
 document.getElementById("diagram").onclick = e => {
-  const t = closest(e, "data-toggle"), g = closest(e, "data-id");
-  if (t) toggleStep(t.dataset.toggle);
+  const t = closest(e, "data-toggle"), g = closest(e, "data-id"), go = closest(e, "data-go"), spec = closest(e, "data-spec"), part = closest(e, "data-part");
+  if (state.map !== null && t) goMap(t.dataset.toggle);
+  else if (go) location.hash = "#" + go.dataset.go;
+  else if (spec) { const [file, line] = spec.dataset.spec.split(":").map(Number); state.pin = spec.dataset.key || null; showSpec(file, line); heat(state.pin); }
+  else if (part) goMap(part.dataset.part);
+  else if (t) toggleStep(t.dataset.toggle);
   else if (g) select(g.dataset.id === state.sel ? null : g.dataset.id, false);
 };
 document.getElementById("diagram").ondblclick = e => { const g = closest(e, "data-id"); if (g) toggleStep(g.dataset.id); };
-document.getElementById("info").onclick = e => { const a = closest(e, "data-go"); if (a) { const [file, line] = a.dataset.go.split(":"); showSpec(+file, +line); } };
+const trail = [], backBtn = document.getElementById("backBtn");
+backBtn.onclick = () => { const [file, line] = trail.pop(); backBtn.hidden = !trail.length; showSpec(file, 0, line); };
 document.getElementById("tabs").onclick = e => { const b = closest(e, "data-file"); if (b) showSpec(+b.dataset.file, 1); };
-document.getElementById("mAuto").onclick = () => setMode("auto");
+const tip = document.getElementById("tip"), specEl = document.getElementById("spec");
+function openHelp(id) {
+  const body = document.getElementById("helpBody");
+  if (!body.innerHTML) {
+    const code = text => "<pre>" + text.split("\n").map(line => paintLine(line, [])).join("\n") + "</pre>";
+    const line = (label, text) => text ? '<p class="draws"><b>' + label + "</b> " + esc(text) + "</p>" : "";
+    const entry = c => '<details id="c-' + c.id + '"><summary><b>' + esc(c.title) + "</b><span>" + esc(c.words.join(" ")) + "</span><small>" + esc(c.short) + "</small></summary><div><p>" + esc(c.text) + "</p>" + code(c.code) + line("Checked:", c.checks) + line("Drawn:", c.draws) + "</div></details>";
+    body.innerHTML = '<div class="intro"><p>A spec answers four questions about a system. This one answers all four:</p>' + code(INTRO.code) + '<div class="pts">' + INTRO.points.map(([title, text]) => "<b>" + esc(title) + "</b><span>" + esc(text) + "</span>").join("") + "</div></div>" +
+      GROUPS.map(g => "<h2>" + esc(g.title) + "<small>" + esc(g.about) + "</small></h2>" + g.ids.map(id => entry(CONCEPTS.find(c => c.id === id))).join("")).join("");
+  }
+  for (const each of body.querySelectorAll("details")) { each.open = each.id === "c-" + id; each.classList.toggle("on", each.open); }
+  document.body.classList.add("helping");
+  const section = id && document.getElementById("c-" + id);
+  body.scrollTop = section ? section.offsetTop - body.offsetTop - 8 : 0;
+}
+document.getElementById("helpBtn").onclick = () => openHelp();
+document.getElementById("helpClose").onclick = () => document.body.classList.remove("helping");
+document.addEventListener("click", e => {
+  const k = closest(e, "data-kw");
+  if (k && KW[k.dataset.kw] && !closest(e, "data-def")) { tip.style.display = "none"; openHelp(KW[k.dataset.kw].id); }
+});
+document.addEventListener("mouseover", e => {
+  const a = closest(e, "data-def"), k = a ? null : closest(e, "data-kw"), concept = k && KW[k.dataset.kw], about = a || concept ? null : closest(e, "data-about");
+  if (!a && !concept && !about) { tip.style.display = "none"; return; }
+  const box = (a || about || k).getBoundingClientRect();
+  if (a) {
+    const [file, line, code, about] = LINKS.defs[+a.dataset.def];
+    tip.innerHTML = esc(code) + (about ? "<small>" + esc(about) + "</small>" : "") + "<small>" + esc(label(file) + ":" + line) + "</small>";
+  } else if (about) tip.innerHTML = '<small style="margin:0">' + esc(about.dataset.about) + "</small>";
+  else tip.innerHTML = esc(concept.title) + "<small>" + esc(concept.short) + "</small><small>Click for an example</small>";
+  tip.style.display = "block";
+  tip.style.left = Math.max(8, Math.min(box.left, innerWidth - tip.offsetWidth - 8)) + "px";
+  tip.style.top = (box.bottom + 6 + tip.offsetHeight > innerHeight ? box.top - tip.offsetHeight - 6 : box.bottom + 6) + "px";
+});
+specEl.onclick = e => {
+  const a = closest(e, "data-def"), row = closest(e, "id");
+  if (!a) return;
+  const [file, line] = LINKS.defs[+a.dataset.def];
+  tip.style.display = "none";
+  trail.push([state.file, row ? +row.id.slice(1) : 1]);
+  backBtn.hidden = false;
+  showSpec(file, 0, line);
+};
 document.getElementById("mAll").onclick = () => setMode("all");
 document.getElementById("mNone").onclick = () => setMode("none");
-document.getElementById("prevBtn").onclick = () => move(-1);
-document.getElementById("nextBtn").onclick = () => move(1);
 document.getElementById("specBtn").onclick = () => { const off = document.body.classList.toggle("nospec"); document.getElementById("specBtn").textContent = off ? "Show spec" : "Hide spec"; draw(true); };
-document.getElementById("copyBtn").onclick = () => {
-  const btn = document.getElementById("copyBtn"), done = text => { btn.textContent = text; setTimeout(() => { btn.textContent = "Copy Mermaid"; }, 1500); };
-  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(state.flow.mermaid).then(() => done("Copied"), () => done("Could not copy"));
-  else done("Could not copy");
+const app = document.querySelector(".app"), split = document.getElementById("split");
+const remember = width => { try { width ? localStorage.setItem("skel.spec", width) : localStorage.removeItem("skel.spec"); } catch (e) {} };
+try { const saved = +localStorage.getItem("skel.spec"); if (saved) app.style.setProperty("--spec", saved + "px"); } catch (e) {}
+split.onpointerdown = e => {
+  e.preventDefault();
+  const left = document.getElementById("specPane").getBoundingClientRect().left;
+  let width = 0;
+  const drag = m => {
+    width = Math.round(Math.max(240, Math.min(m.clientX - left, innerWidth - left - 320)));
+    app.style.setProperty("--spec", width + "px");
+  };
+  const drop = () => {
+    removeEventListener("pointermove", drag); removeEventListener("pointerup", drop);
+    document.body.classList.remove("dragging");
+    if (width) remember(width);
+    draw(true);
+  };
+  document.body.classList.add("dragging");
+  addEventListener("pointermove", drag); addEventListener("pointerup", drop);
 };
+split.ondblclick = () => { app.style.removeProperty("--spec"); remember(0); draw(true); };
 document.addEventListener("keydown", e => {
   const tag = (e.target && e.target.tagName) || "";
   if (tag === "TEXTAREA" || tag === "INPUT" || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (state.map !== null) {
+    if (e.key === "Escape" && document.body.classList.contains("helping")) document.body.classList.remove("helping");
+    else if (e.key === "Escape" && state.map) goMap("");
+    return;
+  }
   if (e.key === "ArrowDown" || e.key === "j") { e.preventDefault(); move(1); }
   else if (e.key === "ArrowUp" || e.key === "k") { e.preventDefault(); move(-1); }
   else if ((e.key === "Enter" || e.key === " ") && state.sel !== null) { e.preventDefault(); toggleStep(state.sel); }
+  else if (e.key === "Escape" && document.body.classList.contains("helping")) document.body.classList.remove("helping");
   else if (e.key === "Escape") select(null, false);
 });
 let resizeTimer = 0;
 addEventListener("resize", () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => draw(true), 120); });
 function openHash() {
-  const [id, sel] = location.hash.replace(/^#/, "").split("/");
-  openFlow(id || FLOWS[0].id, sel);
+  const [id, sel] = decodeURIComponent(location.hash.replace(/^#/, "")).split("/");
+  if (!id || id === "map") openMap(sel);
+  else openFlow(id, sel);
 }
 addEventListener("hashchange", openHash);
 const query = new URLSearchParams(location.search);
 if (query.has("shot")) { document.body.classList.add("shot"); document.documentElement.classList.add("shot"); }
 if (query.has("nospec")) document.body.classList.add("nospec");
-if (query.get("open")) state.ui.mode = query.get("open");
 openHash();
 </script></body></html>
