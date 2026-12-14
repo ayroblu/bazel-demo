@@ -1,0 +1,116 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "About Fuwari…" : {
+      "localizations" : {
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "Fuwariについて…" } }
+      }
+    },
+    "Behavior" : {
+      "localizations" : {
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "動作" } }
+      }
+    },
+    "Capture" : {
+      "localizations" : {
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "キャプチャ" } }
+      }
+    },
+    "Clear" : {
+      "localizations" : {
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "消去" } }
+      }
+    },
+    "Close" : {
+      "localizations" : {
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "閉じる" } }
+      }
+    },
+    "Copy to Clipboard" : {
+      "localizations" : {
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "クリップボードにコピー" } }
+      }
+    },
+    "Don't Launch" : {
+      "localizations" : {
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "起動しない" } }
+      }
+    },
+    "Launch Fuwari on system startup?" : {
+      "localizations" : {
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "システム起動時にFuwariを起動しますか?" } }
+      }
+    },
+    "Launch on Login" : {
+      "localizations" : {
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "ログイン時に起動" } }
+      }
+    },
+    "Launch on system startup" : {
+      "localizations" : {
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "起動する" } }
+      }
+    },
+    "Opacity when moving" : {
+      "localizations" : {
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "ドラッグ時の透明度" } }
+      }
+    },
+    "Preferences" : {
+      "localizations" : {
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "環境設定" } }
+      }
+    },
+    "Preferences…" : {
+      "localizations" : {
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "環境設定…" } }
+      }
+    },
+    "Quit Fuwari" : {
+      "localizations" : {
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "Fuwariを終了" } }
+      }
+    },
+    "Record Shortcut" : {
+      "localizations" : {
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "ショートカットを記録" } }
+      }
+    },
+    "Reset to Original Size" : {
+      "localizations" : {
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "元のサイズに戻す" } }
+      }
+    },
+    "Save" : {
+      "localizations" : {
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "保存" } }
+      }
+    },
+    "Shortcuts" : {
+      "localizations" : {
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "ショートカット" } }
+      }
+    },
+    "Type shortcut…" : {
+      "localizations" : {
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "ショートカットを入力…" } }
+      }
+    },
+    "You can change this setting in the Preferences if you want." : {
+      "localizations" : {
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "この設定はいつでも変更できます。" } }
+      }
+    },
+    "Zoom In" : {
+      "localizations" : {
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "拡大" } }
+      }
+    },
+    "Zoom Out" : {
+      "localizations" : {
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "縮小" } }
+      }
+    }
+  },
+  "version" : "1.0"
+}

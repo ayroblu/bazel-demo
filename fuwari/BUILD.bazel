@@ -1,0 +1,44 @@
+load("@build_bazel_rules_apple//apple:macos.bzl", "macos_application")
+load("@build_bazel_rules_swift//swift:swift.bzl", "swift_library")
+load("//swift-shared:concurrency.bzl", "SWIFT6_MAINACTOR_COPTS")
+load("//swift-shared:swift-ide.bzl", "ide")
+
+swift_library(
+    name = "lib",
+    srcs = glob(["*.swift"]),
+    copts = SWIFT6_MAINACTOR_COPTS,
+    module_name = "Fuwari",
+    deps = ["//sherlock-app/hotkey"],
+)
+
+macos_application(
+    name = "fuwari",
+    app_icons = glob(["Resources/Assets.xcassets/AppIcon.appiconset/**"]),
+    bundle_id = "com.ayroblu.fuwari",
+    bundle_name = "Fuwari",
+    infoplists = ["Resources/Info.plist"],
+    minimum_os_version = "15.4",
+    resources = glob(
+        ["Resources/**"],
+        exclude = [
+            "Resources/Assets.xcassets/AppIcon.appiconset/**",
+            "Resources/Info.plist",
+        ],
+    ),
+    version = "//swift-shared:version",
+    visibility = ["//visibility:public"],
+    deps = [":lib"],
+)
+
+sh_binary(
+    name = "install",
+    srcs = ["tools/install.sh"],
+    data = [":fuwari"],
+)
+
+ide(
+    macos_xcode_targets = [":fuwari"],
+    targets = ["//fuwari"],
+    xcode_project_name = "fuwari",
+    xcode_targets = [],
+)
