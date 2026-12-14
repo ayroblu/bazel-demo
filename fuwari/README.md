@@ -54,7 +54,7 @@ A floating capture responds to:
 
 - Built with Bazel. Carthage, the Xcode project, the xibs and the libraries
   Magnet, KeyHolder, Sauce and LoginServiceKit are gone. The hotkey comes from
-  `//sherlock-app/hotkey`, launch on login from `SMAppService`.
+  `//swift-shared/hotkey`, launch on login from `SMAppService`.
 - The capture position is read from the `kMDItemScreenCaptureGlobalRect`
   attribute that `screencapture` writes on the file. The fork parsed a
   `captureRect = …` log line that `screencapture` no longer prints on macOS 26.

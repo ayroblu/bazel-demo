@@ -9,7 +9,7 @@ swift_library(
     copts = SWIFT6_MAINACTOR_COPTS,
     module_name = "preferences",
     deps = [
-        "//sherlock-app/hotkey",
+        "//swift-shared/hotkey",
         "@swiftpkg_yams//:Yams",
     ],
 )

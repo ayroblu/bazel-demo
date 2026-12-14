@@ -332,7 +332,7 @@ too. Sherlock's Settings warn you when:
 | `characters/` | Emoji and Unicode symbol data |
 | `grok/` | Streaming answers from the headless Grok Build CLI |
 | `extensions/` | Extension setup, sandboxed script runs and status |
-| `hotkey/` | Global hotkey registration and the shortcut model |
+| `//swift-shared/hotkey` | Global hotkey registration and the shortcut model, shared with `//fuwari` |
 | `bindings/` | Hotkeys from `hotkeys.yaml`: focusing apps, searches, AppleScript |
 | `preferences/` | Saved settings |
 | `settings/` | The Settings window and shortcut recorder |

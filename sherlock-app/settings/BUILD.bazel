@@ -12,9 +12,9 @@ swift_library(
         "//sherlock-app/bindings",
         "//sherlock-app/clipboard",
         "//sherlock-app/extensions",
-        "//sherlock-app/hotkey",
         "//sherlock-app/preferences",
         "//sherlock-app/search",
         "//sherlock-app/snippets",
+        "//swift-shared/hotkey",
     ],
 )

@@ -9,7 +9,7 @@ swift_library(
     copts = SWIFT6_MAINACTOR_COPTS,
     module_name = "bindings",
     deps = [
-        "//sherlock-app/hotkey",
         "//sherlock-app/preferences",
+        "//swift-shared/hotkey",
     ],
 )
