@@ -29,6 +29,7 @@ class LogDbTests: DbTestCase {
     XCTAssertEqual(logs.count, 2)
     XCTAssertEqual(logs[0].text, "second")
     XCTAssertEqual(logs[1].text, "first")
+    XCTAssertEqual(try selectLog(limit: 1)!.map(\.text), ["second"])
     // DropOldLog
     try dropOldLog()
     let cleanedLogs = try selectLog()!

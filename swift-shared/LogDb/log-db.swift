@@ -44,9 +44,10 @@ public struct LogIdModel: Sendable, Identifiable {
   public let id: Int64
 }
 
-func selectLogSelectable() -> SwormSelectable<LogModel> {
+func selectLogSelectable(limit: Int?) -> SwormSelectable<LogModel> {
   return SwormSelectable(
-    statement: "SELECT id, text, created_at FROM log ORDER BY created_at DESC;",
+    statement: "SELECT id, text, created_at FROM log ORDER BY created_at DESC LIMIT ?;",
+    values: [Int64(limit ?? -1)],
     columns: [.long, .text, .date],
     parse: { datatypes in
       return LogModel(
@@ -75,8 +76,8 @@ func deleteAllExecutable() -> SwormExecutable {
   return SwormExecutable(statement: "DELETE FROM log;")
 }
 
-public func selectLog() throws -> [LogModel]? {
-  return try db?.execute(selectLogSelectable())
+public func selectLog(limit: Int? = nil) throws -> [LogModel]? {
+  return try db?.execute(selectLogSelectable(limit: limit))
 }
 public func insertLog(date: Date, key: String, text: String) throws -> LogIdModel? {
   let result = try db?.execute(insertLogExecutable(date: date, key: key, text: text))
