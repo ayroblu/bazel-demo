@@ -1,6 +1,67 @@
 use crate::ast::*;
 use crate::lex::{Error, Span, Tok, Token, lex};
 
+pub fn guard(actor: &mut ActorDecl) -> Result<(), (Span, String)> {
+    let methods = &mut actor.methods;
+    let Some((name, at)) = actor.guard.clone() else {
+        return match methods.iter().find(|method| method.open) {
+            Some(method) => Err((
+                method.sig.span,
+                format!(
+                    "{} is open, but {} has no guard to be exempt from",
+                    method.sig.name, actor.name
+                ),
+            )),
+            None => Ok(()),
+        };
+    };
+    let Some(found) = methods.iter().find(|method| method.sig.name == name) else {
+        return Err((at, format!("guard {name} is not a fn of this component")));
+    };
+    let (params, errors) = (found.sig.params.clone(), found.sig.errors.clone());
+    let end = Span { lo: at.hi, ..at };
+    for method in methods.iter_mut() {
+        let Some(body) = method
+            .body
+            .as_mut()
+            .filter(|_| method.entry && !method.open)
+        else {
+            continue;
+        };
+        let name_of = |param: &Param| Expr {
+            kind: ExprKind::Var(param.name.clone()),
+            span: end,
+        };
+        let call = Expr {
+            kind: ExprKind::Call {
+                callee: Callee::Fn(name.clone()),
+                on: None,
+                args: params.iter().map(name_of).collect(),
+            },
+            span: at,
+        };
+        let call = match errors.is_empty() {
+            true => call,
+            false => Expr {
+                kind: ExprKind::Try(Box::new(call)),
+                span: at,
+            },
+        };
+        body.insert(0, Stmt::Expr(call));
+        method.sig.params.splice(0..0, params.iter().cloned());
+        let declared = &mut method.sig.errors;
+        let missing = |declared: &Vec<(String, Span)>, name: &str| {
+            !declared.iter().any(|(found, _)| found == name)
+        };
+        for error in &errors {
+            if missing(declared, &error.0) {
+                declared.push(error.clone());
+            }
+        }
+    }
+    Ok(())
+}
+
 pub fn parse(src: &str, file: usize) -> Result<File, Error> {
     let mut parser = Parser {
         src,
@@ -226,63 +287,11 @@ impl Parser<'_> {
         for reference in inside.flatten() {
             anchor(reference, file)?;
         }
-        if let (None, Some(method)) = (&guard, methods.iter().find(|method| method.open)) {
-            let message = format!(
-                "{} is open, but {name} has no guard to be exempt from",
-                method.sig.name
-            );
-            return Err((method.sig.span, message));
-        }
-        if let Some((name, at)) = guard {
-            let Some(found) = methods.iter().find(|method| method.sig.name == name) else {
-                return Err((at, format!("guard {name} is not a fn of this component")));
-            };
-            let (params, errors) = (found.sig.params.clone(), found.sig.errors.clone());
-            let end = Span { lo: at.hi, ..at };
-            for method in &mut methods {
-                let Some(body) = method
-                    .body
-                    .as_mut()
-                    .filter(|_| method.entry && !method.open)
-                else {
-                    continue;
-                };
-                let name_of = |param: &Param| Expr {
-                    kind: ExprKind::Var(param.name.clone()),
-                    span: end,
-                };
-                let call = Expr {
-                    kind: ExprKind::Call {
-                        callee: Callee::Fn(name.clone()),
-                        on: None,
-                        args: params.iter().map(name_of).collect(),
-                    },
-                    span: at,
-                };
-                let call = match errors.is_empty() {
-                    true => call,
-                    false => Expr {
-                        kind: ExprKind::Try(Box::new(call)),
-                        span: at,
-                    },
-                };
-                body.insert(0, Stmt::Expr(call));
-                method.sig.params.splice(0..0, params.iter().cloned());
-                let declared = &mut method.sig.errors;
-                let missing = |declared: &Vec<(String, Span)>, name: &str| {
-                    !declared.iter().any(|(found, _)| found == name)
-                };
-                for error in &errors {
-                    if missing(declared, &error.0) {
-                        declared.push(error.clone());
-                    }
-                }
-            }
-        }
         Ok(ActorDecl {
             name,
             kind,
             key,
+            guard,
             fields,
             methods,
             span,

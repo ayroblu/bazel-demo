@@ -241,7 +241,7 @@ A `call` or `helper` started with `spawn` has `detached` set.
 | `service Name { fn ... }`, `client Name { fn ... }` | Components the spec describes: they can have fns with bodies, entries and state. A service is what you run; a client is where a flow starts. |
 | the same component again | Declaring a component a second time, in the same file or an imported one, adds functions to it. A large service can be split by topic. |
 | `service Name per key: T { ... }` | One instance of the component for each `T`, for any kind of component. `key` is a read-only name in its functions. |
-| `service Name guard check { ... }` | `check` is a fn of the component. Every `entry` fn with a body runs it first, takes its parameters before its own, and can fail with its errors. `open entry fn` is exempt. The reader sees at the top who may call the component, and no entry can forget the check. |
+| `service Name guard check { ... }` | `check` is a fn of the component. Every `entry` fn with a body runs it first, takes its parameters before its own, and can fail with its errors. `open entry fn` is exempt. The reader sees at the top who may call the component, and no entry can forget the check: it also covers entries the component gains in another block or file. |
 | `var name: T`, `saved name: T` | Inside a component: state it holds, read and assigned by its functions like a variable. `var` is in memory and lost on a restart; `saved` survives one. With `per`, each instance has its own. |
 | `const name = 15s` | A named value. |
 | `fn name(p: T) -> R ! A, B` | Without a body: a fact or helper the spec takes as given. With a body: logic. |

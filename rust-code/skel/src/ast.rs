@@ -63,6 +63,7 @@ pub struct ActorDecl {
     pub name: String,
     pub kind: Kind,
     pub key: Option<Param>,
+    pub guard: Option<(String, Span)>,
     pub fields: Vec<StateField>,
     pub methods: Vec<FnDecl>,
     pub span: Span,

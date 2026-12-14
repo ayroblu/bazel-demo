@@ -106,6 +106,20 @@ pub fn load(
                 |found: &&mut ActorDecl| found.name == actor.name && found.kind == actor.kind;
             match merged.actors.iter_mut().find(same) {
                 Some(found) => {
+                    let clash = match (&found.guard, &actor.guard, &found.key, &actor.key) {
+                        (Some((first, _)), Some((second, at)), _, _) if first != second => {
+                            Some((*at, format!("{} already has the guard {first}", found.name)))
+                        }
+                        (_, _, Some(first), Some(second)) if first.name != second.name => Some((
+                            second.span,
+                            format!("{} is already per {}", found.name, first.name),
+                        )),
+                        _ => None,
+                    };
+                    if let Some(error) = clash {
+                        return (sources, Err(error));
+                    }
+                    found.guard = found.guard.take().or(actor.guard);
                     found.key = found.key.take().or(actor.key);
                     found.repeats.push(actor.span);
                     found.fields.extend(actor.fields);
@@ -118,6 +132,11 @@ pub fn load(
         merged.consts.extend(file.consts);
         merged.fns.extend(file.fns);
         index += 1;
+    }
+    for actor in &mut merged.actors {
+        if let Err(error) = parse::guard(actor) {
+            return (sources, Err(error));
+        }
     }
     (sources, Ok(merged))
 }
