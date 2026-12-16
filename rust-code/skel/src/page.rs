@@ -15,6 +15,7 @@ pub fn page(
     names: &[&str],
     links: &str,
     parts: &str,
+    diff: &str,
 ) -> Result<String, String> {
     let entries = entries(file);
     let names: Vec<&str> = match names {
@@ -45,7 +46,8 @@ pub fn page(
         .zip(texts)
         .map(|(path, text)| format!("{{\"name\":{},\"text\":{}}}", quote(path), quote(text)))
         .collect();
-    let title = format!("skel: {}", base(&paths[0]))
+    let word = if diff == "null" { "skel" } else { "skel diff" };
+    let title = format!("{word}: {}", base(&paths[0]))
         .replace('&', "&amp;")
         .replace('<', "&lt;");
     let (head, rest) = TEMPLATE
@@ -53,14 +55,16 @@ pub fn page(
         .unwrap_or((TEMPLATE, ""));
     let (middle, rest) = rest.split_once("/*__SOURCES__*/[]").unwrap_or((rest, ""));
     let (between, rest) = rest.split_once("/*__LINKS__*/{}").unwrap_or((rest, ""));
-    let (after, tail) = rest.split_once("/*__PARTS__*/[]").unwrap_or((rest, ""));
+    let (after, rest) = rest.split_once("/*__PARTS__*/[]").unwrap_or((rest, ""));
+    let (last, tail) = rest.split_once("/*__DIFF__*/null").unwrap_or((rest, ""));
     Ok(format!(
-        "{}{}{middle}{}{between}{}{after}{}{tail}",
+        "{}{}{middle}{}{between}{}{after}{}{last}{}{tail}",
         head.replace("__TITLE__", &title),
         embed(&format!("[{}]", flows.join(","))),
         embed(&format!("[{}]", sources.join(","))),
         embed(links),
-        embed(parts)
+        embed(parts),
+        embed(diff)
     ))
 }
 

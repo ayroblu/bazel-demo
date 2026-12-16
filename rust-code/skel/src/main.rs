@@ -1,5 +1,6 @@
 mod ast;
 mod check;
+mod diff;
 mod exhaust;
 mod index;
 mod lex;
@@ -26,6 +27,10 @@ const USAGE: &str = "usage:
       --json            print the same flow as a tree, for other renderers
   skel seq --html FILE [[COMPONENT.]FN]...
       print a page that draws each FN next to the spec, or every entry fn of FILE
+  skel diff [--html] BEFORE AFTER
+      say what changed between two versions of a spec, and which flows it reaches
+      BEFORE            the older root file, or a directory that holds it under AFTER's name
+      --html            print a page: the changes, then every flow with its changed steps marked
   skel lsp [--no-refs] [--repo NAME=DIR]...
       serve the Language Server Protocol on stdin and stdout, for an editor";
 
@@ -43,6 +48,8 @@ fn main() -> ExitCode {
     let ok = match args.as_slice() {
         ["check", rest @ ..] => check_files(rest),
         ["lsp", rest @ ..] => serve(rest),
+        ["diff", "--html", before, after] => compare(before, after, true),
+        ["diff", before, after] => compare(before, after, false),
         ["seq", "--html", path, names @ ..] => html(path, names),
         ["seq", "--json", path, name] => sequence(path, name, true),
         ["seq", path, name] => sequence(path, name, false),
@@ -212,9 +219,74 @@ fn html(path: &str, names: &[&str]) -> bool {
     let links = page::links(&index, &sources);
     let parts = page::parts(&file, &sources);
     let (paths, texts) = split(sources);
-    let page = page::page(&file, &paths, &texts, names, &links, &parts)
+    let page = page::page(&file, &paths, &texts, names, &links, &parts, "null")
         .map_err(|message| eprintln!("{path}: error: {message}"))
         .map(|page| print!("{page}"));
+    page.is_ok()
+}
+
+fn compare(before: &str, after: &str, html: bool) -> bool {
+    let before = match Path::new(before).is_dir() {
+        true => Path::new(before).join(Path::new(after).file_name().unwrap_or_default()),
+        false => PathBuf::from(before),
+    };
+    let before = before.display().to_string();
+    let (Some(old), Some(new)) = (open(&before), open(after)) else {
+        let read = |path: &str| fs::read_to_string(path).unwrap_or_default();
+        eprintln!(
+            "the two specs could not both be read, so this is the text that differs, not what it means"
+        );
+        for (op, line) in diff::lines(&read(&before), &read(after)) {
+            if op != ' ' {
+                println!("{op} {line}");
+            }
+        }
+        return false;
+    };
+    for (path, file) in [(before.as_str(), &old.1), (after, &new.1)] {
+        let errors = check::check(file)
+            .diags
+            .iter()
+            .filter(|diag| !diag.warning)
+            .count();
+        if errors > 0 {
+            eprintln!(
+                "{path}: warning: fails `skel check` ({errors} errors), so the comparison may be off"
+            );
+        }
+    }
+    let old = diff::Spec {
+        sources: old.0,
+        file: old.1,
+    };
+    let mut new = diff::Spec {
+        sources: new.0,
+        file: new.1,
+    };
+    let report = diff::compare(&old, &new);
+    if !html {
+        print!("{}", diff::text(&report));
+        return true;
+    }
+    let checked = check::check(&new.file);
+    let index = index::index(&new.file, &new.sources, checked.types, checked.binds);
+    let links = page::links(&index, &new.sources);
+    let parts = page::parts(&new.file, &new.sources);
+    diff::inject(&mut new.file, &report.ghosts);
+    let touched = diff::touched(&report);
+    let names: Vec<&str> = touched.iter().map(String::as_str).collect();
+    let (paths, texts) = split(new.sources);
+    let page = page::page(
+        &new.file,
+        &paths,
+        &texts,
+        &names,
+        &links,
+        &parts,
+        &diff::json(&report),
+    )
+    .map_err(|message| eprintln!("{after}: error: {message}"))
+    .map(|page| print!("{page}"));
     page.is_ok()
 }
 

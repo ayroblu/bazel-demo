@@ -25,6 +25,8 @@ bazel run //rust-code/skel -- check $PWD/path/to/spec.skel     # type-check, exi
 bazel run //rust-code/skel -- seq $PWD/path/to/app.skel App.tapPay   # Mermaid sequence diagram
 bazel run //rust-code/skel -- seq --json $PWD/path/to/app.skel App.tapPay   # the same flow as a tree
 bazel run //rust-code/skel -- seq --html $PWD/path/to/app.skel > app.html   # a page that draws every entry fn
+bazel run //rust-code/skel -- diff $PWD/old/app.skel $PWD/app.skel          # what changed, and which flows it reaches
+bazel run //rust-code/skel -- diff --html $PWD/old/app.skel $PWD/app.skel > diff.html   # the same as a page
 ```
 
 To check a spec in CI, add a test next to it:
@@ -218,6 +220,64 @@ spec, and draws the chosen flow:
   `?nospec` hides the spec, `?open=all` or `?open=none` picks what is open, `#Component.fn` picks
   the flow. The page sets `window.RENDERED` and `window.PLAN` (the drawn size) after each draw and
   fires a `skel:flow` event on `document` when the flow changes.
+
+## Comparing two versions
+
+`skel diff BEFORE AFTER` says what a change to a spec means. `BEFORE` is the older root file, or a
+directory that holds it under the same name. It compares what the two specs declare, not their
+text, so layout, the order of declarations and a move to another file are not changes.
+
+```
+2 behaviour changes, 1 data change.
+Reaches 2 of 9 flows: Orders.pay, and through it App.tapPay.
+
+BEHAVIOUR: what happens
+
+  Orders.pay                                                        orders.skel:41
+    `Bank.charge(order)?` now depends on `if order.total > 0`
+      + if order.total > 0
+          Bank.charge(order)?    <- as before
+    reaches Orders.pay, and through it App.tapPay
+```
+
+- Every change is reported once, where it was made, however many flows draw it. Under it are the
+  flows it reaches: first the entries that run the changed lines themselves, then the entries
+  that get there by calling one of those.
+- The changes come in five groups. Behaviour is what happens: steps, signatures, state, timers,
+  guards. Data is types, errors and constants, with the fns that use them. Descriptions are the
+  comments on things that have no body (a fact, another system, a state field, an id), where the
+  comment is all the spec says. Restructured is the same thing under another name or in another
+  place. Documentation is the other comments and the `@` references.
+- A changed body is shown as the lines that differ, under the branches that lead to them. `+` is
+  new, `-` is gone, and a line with neither is there to say where you are.
+- A step that was put inside a new `if`, `match` or loop is shown once, as before, under the new
+  condition, and the sentence above the lines says so. Taking a condition away reads the same
+  way round.
+- A fn, component, type, constant or parameter that is the same but for its name is a rename:
+  one line, and none for the places that use it. A fn that gains or loses a parameter is one
+  change with a count of the calls that were updated to match.
+- Steps that moved into a new fn, or back out of a removed one, are one line that names the fn.
+- Arms of a `match` or `catch` are matched by their pattern, so reordering them is no change.
+- When either file does not parse, it prints the parser's error and the lines of text that
+  differ. When either fails `skel check`, it compares them anyway and warns.
+
+`skel diff --html` prints a page that holds nothing but the comparison. It has two halves:
+
+- On the left, the changes. Each changed thing is a card with two columns, "Before" and "Now",
+  lined up row by row: a row that is only on the left is gone, a row that is only on the right is
+  new, and a row on both sides differs where it is tinted. Rows with no tint are there to say
+  where you are. Cards are grouped by the flows they affect, biggest change first. Renames and
+  moves are one line each under the cards, and comments and `@` references are a closed list at
+  the end.
+- On the right, one affected flow, drawn as the newer spec has it and folded down to the change:
+  the calls and branches that lead to it are open, and everything else is a line that says how
+  many steps or cases it stands for, with "+ show". A new step is a green row marked `+`, a
+  changed or moved step is marked `~`, and a step that is gone is a struck-through red row marked
+  `−`, where it used to run. When the same fn is drawn many times, the first one is opened and
+  the others say "change inside".
+- Clicking a card shows its change in the flow, and clicking a marked step lights up its card.
+  The names at the top switch between the affected flows, `n` and `p` step through the changes,
+  and "Show the whole flow" unfolds the flow as the normal page would.
 
 `skel seq --json` prints the same flow as a tree, for a renderer of your own: the lanes with their
 kind, and the steps in order. A step is a `call` (with the callee's steps nested under `reply`), a

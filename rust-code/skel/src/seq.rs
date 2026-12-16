@@ -121,6 +121,7 @@ enum Step<'a> {
     Helper {
         lane: &'a str,
         name: &'a str,
+        args: Vec<String>,
         detached: bool,
         at: At,
         def: At,
@@ -504,6 +505,11 @@ impl<'a> Seq<'a> {
             (false, Some(steps), Some(def)) if !steps.is_empty() => Step::Helper {
                 lane: from,
                 name,
+                args: args
+                    .iter()
+                    .map(|arg| self.text(arg.span))
+                    .filter(|arg| !arg.is_empty())
+                    .collect(),
                 detached,
                 at,
                 def,
@@ -668,14 +674,16 @@ fn json(steps: &[Step]) -> String {
             Step::Helper {
                 lane,
                 name,
+                args,
                 detached,
                 at,
                 def,
                 steps,
             } => format!(
-                "{{\"t\":\"helper\",\"lane\":{},\"name\":{},\"detached\":{detached},{},\"def\":{{{}}},\"steps\":{}}}",
+                "{{\"t\":\"helper\",\"lane\":{},\"name\":{},\"args\":[{}],\"detached\":{detached},{},\"def\":{{{}}},\"steps\":{}}}",
                 quote(lane),
                 quote(name),
+                args.iter().map(|arg| quote(arg)).collect::<Vec<_>>().join(","),
                 place(*at),
                 place(*def),
                 json(steps)

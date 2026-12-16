@@ -57,8 +57,9 @@ nav a.on{background:var(--ink);color:#fff}nav a.on small{color:#d4d4d8}
 .bar button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
 .bar .grow{flex:1}
 #tabs{display:flex;gap:6px 10px;flex-wrap:wrap}
-#spec{flex:1;min-height:0;overflow:auto;background:var(--card);font:12.5px/1.55 var(--mono);padding:8px 0 40px}
-.ln{display:flex;white-space:pre;padding-right:16px}
+#spec{flex:1;min-height:0;overflow:hidden auto;background:var(--card);font:12.5px/1.55 var(--mono);padding:8px 0 40px}
+.ln{display:flex;white-space:pre-wrap;overflow-wrap:anywhere;padding-right:16px}
+.ln>span:last-child{flex:1;min-width:0}
 .ln .no{flex:0 0 46px;text-align:right;padding-right:12px;color:#b4b4ae;user-select:none}
 .ln.fn{background:#f3f6fd}
 .ln.hl{background:#fde68a}
@@ -123,6 +124,60 @@ svg.map .mr.pin .hit{fill:#fde68a;opacity:.8}
 nav h2[data-part]:hover{color:var(--ink)}
 #mapAll,body.mapping #mNone,body.mapping #mAll{display:none}
 body.mapping.one #mapAll{display:inline-block}
+#hitBar{display:none;align-items:center;gap:6px}
+body.hits #hitBar{display:inline-flex}
+body.nohits #hitPrev,body.nohits #hitNext{display:none}
+svg .band{fill:none}
+svg .mka .band{fill:#bbf7d0;opacity:.6}svg .mkg .band{fill:#fecaca;opacity:.6}
+svg .row.mka .lb{fill:#dcfce7}svg .row.mkg .lb{fill:#fee2e2}
+svg .row.sel.mka .hit,svg .row.sel.mkg .hit{fill:none;stroke:#d97706;stroke-width:2.5;opacity:1}
+svg .gl{font:700 14px var(--mono)}svg .mka .gl,svg .mkc .gl{fill:#15803d}svg .mkg .gl{fill:#b91c1c}
+svg .frame.mkf{stroke:#16a34a;stroke-width:1.8}
+svg .c-x{fill:#9f1239;text-decoration:line-through}
+svg .c-g{font:600 11.5px var(--sans);fill:#15803d}
+#chg,#flowBar{display:none}
+body.diffing nav,body.diffing #specPane>.bar,body.diffing #spec,body.diffing #specBtn,body.diffing #mNone,body.diffing #mAll{display:none}
+body.diffing .app{grid-template-columns:minmax(360px,var(--spec,46%)) minmax(0,1fr)}
+body.diffing #chg{display:block;flex:1;min-height:0;overflow:auto;padding:18px 22px 70px}
+body.diffing #flowBar{display:flex}
+#flowBar .chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+#flowBar .key{margin-left:auto;font-size:12px}
+#flowBar .key b{font:700 13px var(--mono);padding:0 5px;border-radius:3px;margin:0 3px 0 10px}
+#flowBar .key .ka{background:#bbf7d0;color:#15803d}#flowBar .key .kg{background:#fecaca;color:#b91c1c}
+#chg h1{font-size:18px;margin:0 0 4px}
+#chg .sum{color:var(--mute);font-size:13px;margin:2px 0}
+#chg .lead{font-size:15px;margin:8px 0 0}
+#chg .grp{margin-top:26px}
+#chg h2{font-size:14px;margin:0 0 8px;font-weight:400;color:var(--mute)}
+#chg details.grp>summary{cursor:pointer;font-size:14px;color:var(--mute)}
+#chg ul{margin:6px 0 0;padding:0;list-style:none;font-size:13.5px}
+#chg li{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 12px;margin:0 0 6px}
+#chg li b{font:600 13px var(--mono)}
+#chg li span{color:var(--mute);margin-left:8px}
+.ed{background:var(--card);border:1px solid var(--line);border-radius:10px;margin:0 0 10px;padding:10px 14px}
+.ed[data-flow]{cursor:pointer}
+.ed.on{border-color:var(--ink);box-shadow:0 0 0 1px var(--ink)}
+.ed header{display:flex;gap:10px;align-items:baseline}
+.ed header b{font:600 14px var(--mono)}
+.ed header i{font:600 10.5px var(--sans);text-transform:uppercase;letter-spacing:.06em;color:var(--mute)}
+.ed header span{margin-left:auto;color:var(--mute);font:12px var(--mono)}
+.ed .say{margin:5px 0 0;font-size:14px}
+.ed code{font:12.5px var(--mono);background:var(--bg);border-radius:4px;padding:1px 4px}
+.ed .to{margin:8px 0 0;font-size:13px;color:var(--mute)}
+.ba{display:grid;grid-template-columns:1fr 1fr;margin:8px 0 0;border:1px solid var(--line);border-radius:8px;overflow:hidden;font:12.5px/1.6 var(--mono)}
+.ba>div{white-space:pre-wrap;overflow-wrap:anywhere;padding:0 8px;min-width:0}
+.ba .l{border-right:1px solid var(--line)}
+.ba .bh{font:600 10.5px var(--sans);text-transform:uppercase;letter-spacing:.06em;color:var(--mute);padding:4px 8px;background:var(--bg);border-bottom:1px solid var(--line)}
+.ba .l.on{background:#fdeaea}.ba .r.on{background:#e3f6e8}
+.ba .none{background:repeating-linear-gradient(135deg,#f3f3f0 0 5px,#fafaf8 5px 10px)}
+.ba i{font:italic 12px var(--sans);color:var(--mute);margin-left:10px}
+.ba .c{color:#7a828b}.ba .k{color:#a626a4}.ba .s{color:#50734a}.ba .ref,.ba .r>.r{color:#986801}
+.ed.prose .ba{font:13.5px/1.5 var(--sans)}
+.chip{display:inline-block;font:12px var(--mono);border:1px solid #c9c9c3;border-radius:999px;padding:1px 9px;margin:2px 4px 2px 0;cursor:pointer;color:var(--ink);background:var(--card);text-decoration:none}
+.chip:hover{border-color:var(--ink)}
+.chip.via{border-style:dashed}
+#diagram .empty{padding:40px 30px;color:var(--mute);font-size:15px}
+body.shot.diffing #chg{overflow:visible}
 html.shot,html.shot body{height:auto}
 body.shot{display:block}
 body.shot .app{display:flex;align-items:flex-start}
@@ -136,10 +191,13 @@ body.shot #head{position:static}
 <section class="pane" id="specPane">
   <div class="bar"><span id="tabs"></span><span class="grow"></span><button id="backBtn" hidden>← Back</button></div>
   <div id="spec"></div>
+  <div id="chg"></div>
   <div id="split" title="Drag to resize. Double-click to reset."></div>
 </section>
 <section class="pane" style="border-right:0">
+  <div class="bar" id="flowBar"></div>
   <div class="bar"><b id="flowTitle"></b><span id="counts"></span><span class="grow"></span>
+    <span id="hitBar"><button id="hitPrev" title="Previous change (p)">‹</button><span id="hitCount"></span><button id="hitNext" title="Next change (n)">›</button><button id="mFocus"></button></span>
     <button id="mapAll">All components</button><button id="mNone">Fold all</button><button id="mAll">Unfold all</button>
     <button id="specBtn">Hide spec</button>
   </div>
@@ -153,6 +211,7 @@ const FLOWS = /*__FLOWS__*/[];
 const SOURCES = /*__SOURCES__*/[];
 const LINKS = /*__LINKS__*/{};
 const PARTS = /*__PARTS__*/[];
+const DIFF = /*__DIFF__*/null;
 const INTRO = {
   code: `type Item
 error Declined
@@ -375,10 +434,30 @@ for (const concept of CONCEPTS) for (const word of concept.words) KW[word] = con
 const USES = (LINKS.uses || []).map(list => { const lines = {}; for (const use of list) (lines[use[0]] = lines[use[0]] || []).push(use.slice(1)); return lines; });
 const esc = s => String(s).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
 const MONO = 'ui-monospace, SFMono-Regular, Menlo, Consolas, "DejaVu Sans Mono", monospace', SANS = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
-const FONT = {m: "12.5px " + MONO, b: "600 12.5px " + MONO, d: "12.5px " + MONO, e: "600 12.5px " + MONO, i: "italic 13px " + SANS, k: "600 12px " + SANS, t: "600 11.5px " + SANS};
+const FONT = {m: "12.5px " + MONO, b: "600 12.5px " + MONO, d: "12.5px " + MONO, e: "600 12.5px " + MONO, i: "italic 13px " + SANS, k: "600 12px " + SANS, t: "600 11.5px " + SANS, x: "12.5px " + MONO, g: "600 11.5px " + SANS};
 const LH = 17, BG = "#f7f7f5";
 const KIND = {client: "client app", service: "service", store: "store", actor: "other system", fn: "function"};
-const state = {flow: null, ui: {open: {}, mode: "none"}, sel: null, file: null, order: [], steps: {}, map: null, pin: null};
+const state = {flow: null, ui: {open: {}, mode: "none"}, sel: null, file: null, order: [], steps: {}, map: null, pin: null, hits: [], want: null};
+const GONE = "\ue000", TOUCH = {};
+if (DIFF) DIFF.edits.forEach((edit, k) => { for (const id of [...edit.direct, ...edit.via]) (TOUCH[id] = TOUCH[id] || []).push(k); });
+if (DIFF) document.body.classList.add("diffing");
+function markOf(s) {
+  if (!DIFF) return "";
+  if (s.t === "note" && s.text[0] === GONE) return "-";
+  const lines = DIFF.marks[s.file], mark = (lines && lines[s.line]) || "";
+  return mark === "f" ? (s.t === "group" ? "~" : "") : mark;
+}
+function defMark(s) {
+  const lines = DIFF && s.def && (s.t === "call" || s.t === "helper") ? DIFF.marks[s.def.file] : null, mark = lines && lines[s.def.line];
+  return mark === "+" || mark === "~";
+}
+function inside(s) {
+  return s.t === "call" ? (s.reply && s.reply !== "again" ? s.reply.steps : []) : s.t === "helper" ? s.steps : s.t === "group" ? s.branches.flatMap(b => b.steps) : [];
+}
+function warm(s) {
+  if (s.warm === undefined) { s.warm = !!markOf(s) || defMark(s); for (const kid of inside(s)) if (warm(kid)) s.warm = true; }
+  return s.warm;
+}
 const PART = {}, INTO = {}, FLOW = {};
 for (const part of PARTS) PART[part.name] = part;
 for (const flow of FLOWS) FLOW[flow.id] = flow;
@@ -438,30 +517,86 @@ function failures(steps, out) {
 }
 function plan(flow, ui, avail) {
   const used = new Set([flow.lanes[0].name]), steps = {};
-  const isOpen = id => ui.open[id] !== undefined ? ui.open[id] : ui.mode === "all";
-  const visible = (list, path) => list.map((s, i) => {
-    const id = path + i, nd = {s, id};
+  const once = new Set(), keyOf = (s, id) => s.def ? s.def.file + ":" + s.def.line : id;
+  const live = s => !!markOf(s) || defMark(s) && !once.has("d" + keyOf(s)) || (s.t === "group" || !once.has(keyOf(s, s))) && inside(s).some(live);
+  const isOpen = (id, s) => {
+    if (ui.open[id] !== undefined) return ui.open[id];
+    if (ui.mode !== "focus") return ui.mode === "all";
+    if (once.has(keyOf(s, id)) || !inside(s).some(live)) return false;
+    once.add(keyOf(s, id));
+    return true;
+  };
+  const one = (s, id) => {
+    const nd = {s, id, mk: markOf(s) || (defMark(s) ? "~" : "")};
     steps[id] = s;
+    if (defMark(s)) once.add("d" + keyOf(s));
     if (s.t === "call") {
       used.add(s.from); used.add(s.to);
       if (s.reply && s.reply !== "again") {
         nd.count = total(s.reply.steps);
-        nd.open = isOpen(id, s.to + "." + s.name, false);
+        nd.open = isOpen(id, s);
+        nd.hot = !nd.open && s.reply.steps.some(warm);
         if (nd.open) nd.kids = visible(s.reply.steps, id + ".");
       }
     } else if (s.t === "helper") {
       used.add(s.lane);
       nd.count = total(s.steps);
-      nd.open = isOpen(id, s.lane + "." + s.name, true);
+      nd.open = isOpen(id, s);
+      nd.hot = !nd.open && s.steps.some(warm);
       if (nd.open) nd.kids = visible(s.steps, id + ".");
     } else if (s.t === "group") {
-      nd.branches = s.branches.map((b, j) => ({label: b.label, kids: visible(b.steps, id + "-" + j + ".")}));
+      const cases = s.kind === "match" || s.kind === "catch", made = {};
+      const branch = j => {
+        if (made[j]) return made[j];
+        const b = s.branches[j], bid = id + "-" + j, asked = ui.open[bid];
+        const shut = asked !== undefined ? !asked : ui.mode === "focus" && !nd.mk && !b.steps.some(live);
+        return made[j] = {j, label: b.label, id: bid, shut, asked, hot: shut && b.steps.some(warm), count: total(b.steps), steps: b.steps, kids: []};
+      };
+      nd.branches = [];
+      for (let j = 0; j < s.branches.length;) {
+        let k = j;
+        while (cases && k < s.branches.length && branch(k).shut && branch(k).asked === undefined) k++;
+        const mid = id + "~" + j;
+        if (k - j > 1 && !ui.open[mid]) {
+          nd.branches.push({j, id: mid, merged: k - j, shut: true, hot: s.branches.slice(j, k).some((b, at) => branch(j + at).hot), kids: []});
+          j = k;
+        } else if (k - j > 1) {
+          for (; j < k; j++) nd.branches.push(branch(j));
+        } else {
+          const b = branch(j);
+          if (!b.shut) b.kids = visible(b.steps, b.id + ".");
+          nd.branches.push(b);
+          j++;
+        }
+      }
     } else {
       used.add(s.lane);
       if (s.to) used.add(s.to);
     }
     return nd;
-  });
+  };
+  const visible = (list, path) => {
+    const out = [];
+    let run = [];
+    const flush = () => {
+      const id = run.length ? path + "~" + run[0][1] : "";
+      if (run.length > 1 && !ui.open[id]) {
+        const all = run.map(([s]) => s), first = all[0];
+        const skip = {t: "skip", lane: first.lane || first.from, count: total(all), hot: all.some(warm), file: first.file, line: first.line};
+        steps[id] = skip;
+        used.add(skip.lane);
+        out.push({s: skip, id, mk: "", hot: skip.hot});
+      } else for (const [s, i] of run) out.push(one(s, path + i));
+      run = [];
+    };
+    list.forEach((s, i) => {
+      if (ui.mode === "focus" && !live(s)) { run.push([s, i]); return; }
+      flush();
+      out.push(one(s, path + i));
+    });
+    flush();
+    return out;
+  };
   const nodes = visible(flow.steps, "");
   const lanes = flow.lanes.filter(l => used.has(l.name)), n = lanes.length, M = 40;
   const pitch = Math.max(140, Math.min(250, (avail - 2 * M) / n));
@@ -470,6 +605,7 @@ function plan(flow, ui, avail) {
   const width = Math.round(2 * M + pitch * n);
   let num = 0, shown = 0;
   const toggle = nd => [nd.open ? "– close" : "+ open " + nd.count + (nd.count === 1 ? " step" : " steps"), "t", nd.id];
+  const hot = nd => nd.hot ? [["  ● change inside", "g"]] : [];
   const beside = lane => {
     const x = X[lane], left = x > M + pitch * n * .62 && x - 26 > 240;
     return {x, left, max: left ? Math.min(360, x - 30) : 360, off: 15 + Math.max(0, lvl[lane] - 1) * 6};
@@ -486,6 +622,7 @@ function plan(flow, ui, avail) {
         : mark === "retfail" ? '<circle class="f-fail" cx="' + mx + '" cy="' + my + '" r="4.5"/>'
         : mark === "end" ? '<rect class="f-' + K[lane] + '" x="' + (mx - 6) + '" y="' + (my - 6) + '" width="12" height="12" rx="2.5"/>'
         : mark === "endfail" ? '<rect class="f-fail" x="' + (mx - 6) + '" y="' + (my - 6) + '" width="12" height="12" rx="2.5"/>'
+        : mark === "gone" ? '<circle cx="' + mx + '" cy="' + my + '" r="3.5" fill="#fff" stroke="#b91c1c" stroke-width="1.5"/>'
         : "";
       return '<rect class="lb" fill="' + fill + '" x="' + (tx - 3) + '" y="' + ty + '" width="' + (bw + 6) + '" height="' + th + '" rx="3"/>' + m + textSvg(lines, tx, ty);
     }};
@@ -527,7 +664,7 @@ function plan(flow, ui, avail) {
         const runs = [[s.name, "b"], ["(" + s.args.join(", ") + ")", "d"]];
         if (s.reply === "again") runs.push(["  ↻ runs again", "i"]);
         if (s.detached) runs.push(["  ⇢ not waited for", "i"]);
-        if (nd.count !== undefined) runs.push(toggle(nd));
+        if (nd.count !== undefined) runs.push(...hot(nd), toggle(nd));
         const call = arrowRow(nd, "call", s.from, s.to, runs, K[s.from], ++num);
         if (nd.count === undefined) { out.push(call); continue; }
         lvl[s.to]++;
@@ -544,17 +681,22 @@ function plan(flow, ui, avail) {
         }
         out.push(bounds(span));
       } else if (s.t === "helper") {
-        const head = selfRow(nd, s.lane, [["fn ", "k"], [s.name, "b"], ...(s.detached ? [["  ⇢ not waited for", "i"]] : []), toggle(nd)], "fn");
+        const head = selfRow(nd, s.lane, [["fn ", "k"], [s.name, "b"], ...(s.args && s.args.length ? [["(" + s.args.join(", ") + ")", "d"]] : []), ...(s.detached ? [["  ⇢ not waited for", "i"]] : []), ...hot(nd), toggle(nd)], "fn");
         lvl[s.lane]++;
         const kids = nd.open ? build(nd.kids) : [];
         lvl[s.lane]--;
         out.push(nd.open ? bounds({type: "span", lane: s.lane, level: lvl[s.lane], kids: [head, ...kids]}) : head);
+      } else if (s.t === "skip") {
+        shown--;
+        out.push(selfRow(nd, s.lane, [["⋯ " + s.count + (nd.hot ? " more" : "") + (s.count === 1 ? " step" : " steps") + (nd.hot ? "" : ", unchanged"), "i"], ...hot(nd), ["+ show", "t", nd.id]], "skip"));
       } else if (s.t === "note") {
-        out.push(selfRow(nd, s.lane, [[s.text, "i"]], "note"));
+        out.push(nd.mk === "-" ? selfRow(nd, s.lane, [[s.text.slice(1), "x"]], "gone") : selfRow(nd, s.lane, [[s.text, "i"]], "note"));
       } else if (s.t === "exit") {
         out.push(exitRow(nd));
       } else {
-        const sections = nd.branches.map((b, j) => ({runs: headRuns(s, b, j), kids: build(b.kids)}));
+        const fold = b => b.shut ? [...hot(b), ["+ open " + b.count + (b.count === 1 ? " step" : " steps"), "t", b.id]] : b.asked ? [["– close", "t", b.id]] : [];
+        const rest = b => [["⋯ " + b.merged + " other " + (s.kind === "match" ? "cases" : "errors") + (b.hot ? "" : ", unchanged"), "i"], ...hot(b), ["+ show", "t", b.id]];
+        const sections = nd.branches.map(b => ({runs: b.merged ? rest(b) : [...headRuns(s, b, b.j), ...fold(b)], kids: build(b.kids)}));
         const all = sections.flatMap(sec => sec.kids);
         const {x, left, max, off} = beside(s.lane);
         const f = {type: "frame", nd, kind: s.kind, sections, title: s.kind === "match" ? wrap([["match ", "k"], [s.subject, "m"]], max, 3) : null};
@@ -594,7 +736,7 @@ function plan(flow, ui, avail) {
     return y;
   }
   const height = place([root], 10) + 24;
-  let minL = 0, maxR = width;
+  let minL = DIFF ? -18 : 0, maxR = width;
   const extent = boxes => { for (const b of boxes) { if (!b.root) { minL = Math.min(minL, b.l - 6); maxR = Math.max(maxR, b.r + 6); } if (b.kids) extent(b.kids); if (b.sections) for (const sec of b.sections) extent(sec.kids); } };
   extent([root]);
   const vx = Math.floor(minL), vw = Math.ceil(maxR) - vx;
@@ -602,20 +744,24 @@ function plan(flow, ui, avail) {
   function paint(boxes, fill, depth) {
     for (const b of boxes) {
       if (b.type === "row") {
-        rows.push('<g class="row' + (b.nd.id === state.sel ? " sel" : "") + '" data-id="' + b.nd.id + '"><rect class="hit" x="' + vx + '" y="' + b.y + '" width="' + vw + '" height="' + b.h + '"/>' + b.paint(b.y, fill) + "</g>");
+        const mk = b.nd.mk, lead = b.part !== "reply";
+        rows.push('<g class="row' + (b.nd.id === state.sel ? " sel" : "") + (mk ? (mk === "-" ? " mkg" : " mka") : "") + '" data-id="' + b.nd.id + '"><rect class="hit" x="' + vx + '" y="' + b.y + '" width="' + vw + '" height="' + b.h + '"/>' +
+          (mk ? '<rect class="band" x="' + vx + '" y="' + b.y + '" width="' + vw + '" height="' + b.h + '"/>' + (lead ? '<text class="gl" x="' + (vx + 5) + '" y="' + (b.y + b.anchor + 5) + '">' + (mk === "-" ? "−" : mk) + "</text>" : "") : "") + b.paint(b.y, fill) + "</g>");
       } else if (b.type === "span") {
         if (b.y2 - b.y1 > 6) bars.push('<rect class="b-' + K[b.lane] + '" x="' + (X[b.lane] - 4 + b.level * 6) + '" y="' + b.y1 + '" width="8" height="' + (b.y2 - b.y1) + '" rx="3" stroke-width="1.2"/>');
         paint(b.kids, fill, depth);
       } else {
         const inner = depth % 2 ? BG : "#fff", x = b.hx;
         const mask = (lines, y) => '<rect class="lb" fill="' + inner + '" x="' + (x - 3) + '" y="' + y + '" width="' + (widest(lines) + 6) + '" height="' + (lines.length * LH) + '" rx="3"/>';
-        frames.push('<rect class="frame fk-' + b.kind + '" fill="' + inner + '" x="' + b.l + '" y="' + b.y1 + '" width="' + (b.r - b.l) + '" height="' + (b.y2 - b.y1) + '" rx="7"/>' +
+        frames.push('<rect class="frame fk-' + b.kind + (b.nd.mk ? " mkf" : "") + '" fill="' + inner + '" x="' + b.l + '" y="' + b.y1 + '" width="' + (b.r - b.l) + '" height="' + (b.y2 - b.y1) + '" rx="7"/>' +
           '<path class="accent fk-' + b.kind + '" d="M' + (b.l + 2.5) + " " + (b.y1 + 7) + "V" + (b.y2 - 7) + '"/>' +
           b.sections.filter(sec => sec.sep).map(sec => '<path class="sep fk-' + b.kind + '" d="M' + (b.l + 8) + " " + sec.sep + "H" + (b.r - 8) + '"/>').join(""));
         let heads = b.title ? mask(b.title, b.ty) + textSvg(b.title, x, b.ty) : "";
         for (const sec of b.sections) heads += mask(sec.head, sec.y) + textSvg(sec.head, x, sec.y);
         const top = b.title ? b.ty : b.sections[0].y;
-        rows.push('<g class="row hk-' + b.kind + (b.nd.id === state.sel ? " sel" : "") + '" data-id="' + b.nd.id + '"><rect class="hit" x="' + (b.l + 6) + '" y="' + top + '" width="' + (b.r - b.l - 12) + '" height="' + ((b.title ? b.title.length : b.sections[0].head.length) * LH) + '" rx="3"/>' + heads + "</g>");
+        const high = (b.title ? b.title.length : b.sections[0].head.length) * LH;
+        rows.push('<g class="row hk-' + b.kind + (b.nd.id === state.sel ? " sel" : "") + (b.nd.mk ? (b.nd.mk === "+" ? " mka" : " mkc") : "") + '" data-id="' + b.nd.id + '"><rect class="hit" x="' + (b.l + 6) + '" y="' + top + '" width="' + (b.r - b.l - 12) + '" height="' + high + '" rx="3"/>' +
+          (b.nd.mk ? (b.nd.mk === "+" ? '<rect class="band" x="' + (b.l + 6) + '" y="' + top + '" width="' + (b.r - b.l - 12) + '" height="' + high + '" rx="3"/>' : "") + '<text class="gl" x="' + (vx + 5) + '" y="' + (top + 13) + '">' + b.nd.mk + "</text>" : "") + heads + "</g>");
         for (const sec of b.sections) paint(sec.kids, inner, depth + 1);
       }
     }
@@ -626,9 +772,10 @@ function plan(flow, ui, avail) {
     lanes.map(l => '<line class="life" x1="' + X[l.name] + '" y1="42" x2="' + X[l.name] + '" y2="' + headH + '"/><g' + (PART[l.name] ? ' data-part="' + esc(l.name) + '"' : "") + '><title>' + esc(l.name + ": " + KIND[l.kind]) + '</title><rect class="b-' + l.kind + '" x="' + (X[l.name] - box / 2) + '" y="6" width="' + box + '" height="37" rx="8" stroke-width="1.4"/><text class="pn" x="' + X[l.name] + '" y="22">' + esc(l.name) + '</text><text class="pk" x="' + X[l.name] + '" y="36">' + KIND[l.kind] + "</text></g>").join("") + "</svg>";
   const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + vw + '" height="' + height + '" viewBox="' + vx + " 0 " + vw + " " + height + '">' +
     frames.join("") + lanes.map(l => '<line class="life" x1="' + X[l.name] + '" y1="0" x2="' + X[l.name] + '" y2="' + height + '"/>').join("") + bars.join("") + rows.join("") + "</svg>";
-  const ids = [];
+  const ids = [], hits = [];
   for (const b of order) if (ids[ids.length - 1] !== b.nd.id) ids.push(b.nd.id);
-  return {head, svg, order: ids, steps, shown, total: total(flow.steps), lanes: n, width: vw, height};
+  for (const b of order) if (b.nd.mk && b.part !== "reply" && hits[hits.length - 1] !== b.nd.id) hits.push(b.nd.id);
+  return {head, svg, order: ids, hits, steps, shown, total: total(flow.steps), lanes: n, width: vw, height};
 }
 function folds(steps, path, depth, parent, out) {
   steps.forEach((s, i) => {
@@ -638,9 +785,10 @@ function folds(steps, path, depth, parent, out) {
   });
   return out;
 }
-function startFolds(flow) {
+function startFolds(flow, whole) {
   const asked = new URLSearchParams(location.search).get("open");
   if (asked === "all" || asked === "none") return {open: {}, mode: asked};
+  if (DIFF && !whole && flow.steps.some(warm)) return {open: {}, mode: "focus"};
   const stage = document.getElementById("stage"), shot = document.body.classList.contains("shot");
   const avail = Math.max(420, stage.clientWidth || 900), limit = (shot ? innerHeight : stage.clientHeight || 700) - 60;
   const all = folds(flow.steps, "", 0, null, []), open = {};
@@ -689,6 +837,7 @@ function paintLine(line, links) {
 }
 function showSpec(file, line, def) {
   const el = document.getElementById("spec");
+  if (DIFF) return;
   if (state.file !== file) {
     state.file = file;
     el.innerHTML = SOURCES[file].text.split("\n").map((text, i) => '<div class="ln" id="L' + (i + 1) + '"><span class="no">' + (i + 1) + "</span><span>" + paintLine(text, (USES[file] || {})[i + 1] || []) + "</span></div>").join("");
@@ -838,9 +987,84 @@ function drawMap() {
   heat(state.pin);
   window.RENDERED = "map";
 }
+function sides(rows) {
+  const out = [];
+  for (let i = 0; i < rows.length;) {
+    const [mark, depth, text, note, , other] = rows[i];
+    if (mark === " ") {
+      const here = [depth, text, ""], there = other ? [other[0], other[1], ""] : here;
+      out.push(note === "as before" ? [there, here, false] : [here, there, false]);
+      i++;
+      continue;
+    }
+    const gone = [], came = [];
+    while (i < rows.length && rows[i][0] === "-") gone.push(rows[i++]);
+    while (i < rows.length && rows[i][0] === "+") came.push(rows[i++]);
+    for (let k = 0; k < Math.max(gone.length, came.length); k++) out.push([gone[k] ? [gone[k][1], gone[k][2], gone[k][3]] : null, came[k] ? [came[k][1], came[k][2], came[k][3]] : null, true]);
+  }
+  return out;
+}
+function drawChanges() {
+  const d = DIFF, code = text => esc(text).replace(/`([^`]*)`/g, "<code>$1</code>"), words = ["behaviour", "data", "description"];
+  const chip = (id, via) => '<a class="chip' + (via ? " via" : "") + '" data-go="' + esc(id) + '">' + esc(id) + "</a>";
+  const cell = (side, c, paint, on) => '<div class="' + side + (c ? (on ? " on" : "") : " none") + '"' + (c ? ' style="padding-left:' + (8 + c[0] * 14) + 'px"' : "") + ">" + (c ? paint(c[1]) + (c[2] ? "<i>" + esc(c[2]) + "</i>" : "") : "") + "</div>";
+  const card = (e, k) => {
+    const prose = e.cls === 2, paint = prose ? esc : text => paintLine(text, []).replace(/ data-kw="[^"]*"/g, ""), flow = e.direct[0] || e.via[0];
+    const told = mark => { const text = e.rows.filter(row => row[0] === mark).map(row => row[2]).join(" "); return text ? [0, text, ""] : null; };
+    const rows = (prose ? [[told("-"), told("+"), true]] : sides(e.rows)).filter(([l, r]) => l || r).map(([l, r, on]) => cell("l", l, paint, on) + cell("r", r, paint, on)).join("");
+    return '<article class="ed' + (prose ? " prose" : "") + '" id="e' + k + '" data-edit="' + k + '"' + (flow ? ' data-flow="' + esc(flow) + '"' : "") + "><header><b>" + esc(e.title) + "</b><i>" + words[e.cls] + "</i><span>" + esc(e.place) + "</span></header>" +
+      e.says.map(say => '<p class="say">' + code(say) + "</p>").join("") + (rows ? '<div class="ba"><div class="l bh">Before</div><div class="bh">Now</div>' + rows + "</div>" : "") +
+      (e.used.length ? '<p class="to">used in ' + e.used.map(esc).join(", ") + "</p>" : "") + "</article>";
+  };
+  const groups = [], list = cls => d.edits.map((e, k) => [e, k]).filter(([e]) => e.cls === cls);
+  const order = d.edits.map((e, k) => [e, k]).sort(([a], [b]) => a.cls - b.cls || b.lines.length - a.lines.length);
+  order.forEach(([e, k]) => {
+    if (e.cls > 2) return;
+    const flows = FLOWS.map(f => f.id).filter(id => e.direct.includes(id) || e.via.includes(id)), key = flows.join(" ");
+    let g = groups.find(g => g.key === key);
+    if (!g) groups.push(g = {key, flows, direct: new Set(), cards: ""});
+    for (const id of e.direct) g.direct.add(id);
+    g.cards += card(e, k);
+  });
+  const plain = ([e]) => "<li><b>" + esc(e.title) + "</b>" + (e.says.length ? "<span>" + esc(e.says.join("; ")) + "</span>" : "") + "</li>";
+  document.getElementById("chg").innerHTML = "<h1>What changed in " + esc(base(d.after)) + '</h1><p class="sum">Compared with ' + esc(d.before) + "</p>" +
+    (d.edits.length ? d.summary.map(line => '<p class="lead">' + esc(line) + "</p>").join("") : '<p class="lead">No change in meaning: only layout, order or free-standing comments differ.</p>') +
+    groups.map(g => '<section class="grp"><h2>' + (g.flows.length ? "Affects " + [...g.flows.filter(id => g.direct.has(id)), ...g.flows.filter(id => !g.direct.has(id))].map(id => chip(id, !g.direct.has(id))).join("") : "Not run by any flow") + "</h2>" + g.cards + "</section>").join("") +
+    (list(3).length ? '<section class="grp"><h2>Same thing, new name or place</h2><ul>' + list(3).map(plain).join("") + "</ul></section>" : "") +
+    (list(4).length ? '<details class="grp"><summary>Comments and code references · ' + list(4).length + "</summary><ul>" + list(4).map(plain).join("") + "</ul></details>" : "") +
+    '<p class="sum" style="margin-top:26px">' + (d.flows - Object.keys(TOUCH).length) + " of " + d.flows + " flows are untouched.</p>";
+  const direct = FLOWS.filter(f => d.edits.some(e => e.direct.includes(f.id))), via = FLOWS.filter(f => TOUCH[f.id] && !direct.includes(f));
+  document.getElementById("flowBar").innerHTML = (direct.length ? "<span>Affected flows</span>" + direct.map(f => chip(f.id)).join("") + (via.length ? "<span>through " + (direct.length === 1 ? "it" : "them") + "</span>" + via.map(f => chip(f.id, true)).join("") : "") : "") +
+    '<span class="key"><b class="ka">+</b>new<b class="ka">~</b>changed<b class="kg">−</b>gone</span>';
+}
+function editOf(id) {
+  const s = id === null ? null : state.steps[id];
+  return s ? DIFF.edits.findIndex(e => e.lines.some(([file, line]) => file === s.file && line === s.line)) : -1;
+}
+function showCard(k, scroll) {
+  for (const el of document.querySelectorAll("#chg .ed")) el.classList.toggle("on", +el.dataset.edit === k);
+  const card = document.getElementById("e" + k);
+  if (scroll && card && card.scrollIntoView) card.scrollIntoView({block: "nearest"});
+}
+function openEdit(k) {
+  const e = DIFF.edits[k], flows = [...e.direct, ...e.via], here = state.flow && flows.includes(state.flow.id) ? state.flow.id : flows[0];
+  state.want = k;
+  if (!here) showCard(k, false);
+  else if (location.hash.replace(/^#/, "").split("/")[0] === here) openFlow(here);
+  else location.hash = "#" + here;
+}
+function noFlow() {
+  state.flow = null; state.order = []; state.steps = {}; state.hits = [];
+  document.getElementById("head").innerHTML = "";
+  document.getElementById("diagram").innerHTML = '<p class="empty">No flow behaves differently, so there is no flow to draw.</p>';
+  document.getElementById("flowTitle").textContent = "";
+  document.getElementById("counts").textContent = "";
+  window.RENDERED = "none";
+}
 function openMap(name) {
   state.map = PART[name] ? name : ""; state.sel = null; state.pin = null;
   for (const a of document.querySelectorAll("#nav a")) a.classList.remove("on");
+  document.body.classList.remove("hits");
   document.body.classList.add("mapping");
   document.body.classList.toggle("one", !!state.map);
   drawMap();
@@ -848,17 +1072,40 @@ function openMap(name) {
   const part = PART[state.map];
   showSpec(part ? part.file : state.file === null ? 0 : state.file, part ? part.line : 0);
 }
+function hitLabel() {
+  const hits = state.hits, at = hits.indexOf(state.sel), flow = state.flow, edits = (flow && TOUCH[flow.id]) || [];
+  const titles = edits.slice(0, 3).map(k => DIFF.edits[k].title).join(", ") + (edits.length > 3 ? " and " + (edits.length - 3) + " more" : "");
+  document.getElementById("hitCount").textContent = hits.length ? (at < 0 ? hits.length + (hits.length === 1 ? " change" : " changes") : "change " + (at + 1) + " of " + hits.length)
+    : flow && flow.flow.steps.some(warm) ? "changes are folded away" : "no step is drawn differently; changed: " + titles;
+  document.body.classList.toggle("nohits", !hits.length);
+  document.getElementById("mFocus").hidden = !(flow && flow.flow.steps.some(warm));
+  document.getElementById("mFocus").textContent = state.ui.mode === "focus" ? "Show the whole flow" : "Show only the changes";
+}
+function reveal(id) {
+  const g = document.querySelector('#diagram .row[data-id="' + id + '"]'), stage = document.getElementById("stage");
+  if (g && g.getBoundingClientRect) stage.scrollTop += g.getBoundingClientRect().top - stage.getBoundingClientRect().top - stage.clientHeight / 3;
+}
+function moveHit(d) {
+  const hits = state.hits, at = hits.indexOf(state.sel);
+  if (!hits.length) return;
+  const next = hits[at < 0 ? (d > 0 ? 0 : hits.length - 1) : (at + d + hits.length) % hits.length];
+  select(next, false); reveal(next);
+}
 function draw(keep) {
   if (state.map !== null) return drawMap();
+  if (!state.flow) return;
   const f = state.flow, stage = document.getElementById("stage"), top = stage.scrollTop;
   const p = plan(f.flow, state.ui, Math.max(420, stage.clientWidth || 900));
-  state.order = p.order; state.steps = p.steps;
+  state.order = p.order; state.steps = p.steps; state.hits = p.hits;
+  document.body.classList.toggle("hits", !!TOUCH[f.id]);
+  hitLabel();
+  for (const a of document.querySelectorAll("#flowBar .chip")) a.classList.toggle("on", a.dataset.go === f.id);
   document.getElementById("head").innerHTML = p.head;
   document.getElementById("diagram").innerHTML = p.svg;
   document.getElementById("flowTitle").textContent = f.id;
   document.getElementById("counts").textContent = p.shown === p.total ? p.total + " steps" : p.shown + " of " + p.total + " steps";
   if (keep) stage.scrollTop = top;
-  window.RENDERED = f.id; window.PLAN = {width: p.width, height: p.height, shown: p.shown};
+  window.RENDERED = f.id; window.PLAN = {width: p.width, height: p.height, shown: p.shown, hits: p.hits.length};
 }
 function setHash() {
   try { history.replaceState(null, "", "#" + state.flow.id + (state.sel === null ? "" : "/" + state.sel)); } catch (e) {}
@@ -866,7 +1113,8 @@ function setHash() {
 function select(id, scroll) {
   state.sel = id !== null && state.steps[id] ? id : null;
   for (const g of document.querySelectorAll("#diagram .row")) g.classList.toggle("sel", g.dataset.id === state.sel);
-  showInfo(); setHash();
+  showInfo(); setHash(); hitLabel();
+  if (DIFF) showCard(editOf(state.sel), scroll !== null);
   if (scroll && state.sel !== null) { const g = document.querySelector('#diagram .row[data-id="' + state.sel + '"]'); if (g && g.scrollIntoView) g.scrollIntoView({block: "nearest"}); }
 }
 function openFlow(id, sel) {
@@ -877,12 +1125,18 @@ function openFlow(id, sel) {
   for (const a of document.querySelectorAll("#nav a")) a.classList.toggle("on", a.dataset.flow === f.id);
   draw(false);
   select(sel === undefined ? null : sel, true);
+  if (sel === undefined && state.hits.length) {
+    const drawn = state.hits.map(editOf), want = state.want === null ? Math.min(...drawn.filter(k => k >= 0)) : state.want;
+    select(drawn.includes(want) ? state.hits[drawn.indexOf(want)] : state.hits[0], null); reveal(state.sel);
+  }
+  if (state.want !== null) showCard(state.want, false);
+  state.want = null;
   document.dispatchEvent(new Event("skel:flow"));
 }
 function toggleStep(id) {
   const g = document.querySelector('#diagram [data-toggle="' + id + '"]');
   if (!g) return;
-  state.ui.open[id] = g.textContent.includes("+ open");
+  state.ui.open[id] = g.textContent.includes("+ ");
   draw(true); select(id, false);
 }
 function setMode(mode) { state.ui = {open: {}, mode}; draw(false); select(state.sel, true); }
@@ -893,7 +1147,7 @@ function move(d) {
 function legend() {
   const sw = (kind, label) => '<div><i style="background:var(--' + kind + "bg);border-color:var(--" + kind + ')"></i><span>' + label + "</span></div>";
   const ln = (cls, dash, label, head) => '<div><svg width="40" height="14" viewBox="0 0 40 14"><path class="arr ' + cls + (dash ? " dash" : "") + '" d="M2 7H32"/>' + head + "</svg><span>" + label + "</span></div>";
-  return "<div>Map: click a component to put it in the middle, with its callers on the left and what it calls on the right. Click a neighbour to move on to it.</div>" +
+  return     "<div>Map: click a component to put it in the middle, with its callers on the left and what it calls on the right. Click a neighbour to move on to it.</div>" +
     "<div>Click a step to see its line in the spec. “+ open” on a call draws what it does.</div>" +
     "<div>↑ ↓ or j k: next step · Enter: open or close · Esc: clear</div>" +
     "<div><b>Lanes</b></div>" + sw("client", "client app") + sw("service", "service with a spec") + sw("store", "store") + sw("actor", "other system, no spec") +
@@ -978,10 +1232,23 @@ specEl.onclick = e => {
 };
 document.getElementById("mAll").onclick = () => setMode("all");
 document.getElementById("mNone").onclick = () => setMode("none");
+document.getElementById("mFocus").onclick = () => {
+  state.ui = state.ui.mode === "focus" ? startFolds(state.flow.flow, true) : {open: {}, mode: "focus"};
+  draw(false);
+  if (state.hits.length) { select(state.hits[0], null); reveal(state.sel); } else select(null, null);
+};
+for (const id of ["chg", "flowBar"]) document.getElementById(id).onclick = e => {
+  const go = closest(e, "data-go"), card = closest(e, "data-edit");
+  if (go) location.hash = "#" + go.dataset.go;
+  else if (card) openEdit(+card.dataset.edit);
+};
+document.getElementById("hitPrev").onclick = () => moveHit(-1);
+document.getElementById("hitNext").onclick = () => moveHit(1);
 document.getElementById("specBtn").onclick = () => { const off = document.body.classList.toggle("nospec"); document.getElementById("specBtn").textContent = off ? "Show spec" : "Hide spec"; draw(true); };
 const app = document.querySelector(".app"), split = document.getElementById("split");
-const remember = width => { try { width ? localStorage.setItem("skel.spec", width) : localStorage.removeItem("skel.spec"); } catch (e) {} };
-try { const saved = +localStorage.getItem("skel.spec"); if (saved) app.style.setProperty("--spec", saved + "px"); } catch (e) {}
+const WIDTH = DIFF ? "skel.diff" : "skel.spec";
+const remember = width => { try { width ? localStorage.setItem(WIDTH, width) : localStorage.removeItem(WIDTH); } catch (e) {} };
+try { const saved = +localStorage.getItem(WIDTH); if (saved) app.style.setProperty("--spec", saved + "px"); } catch (e) {}
 split.onpointerdown = e => {
   e.preventDefault();
   const left = document.getElementById("specPane").getBoundingClientRect().left;
@@ -1003,11 +1270,13 @@ split.ondblclick = () => { app.style.removeProperty("--spec"); remember(0); draw
 document.addEventListener("keydown", e => {
   const tag = (e.target && e.target.tagName) || "";
   if (tag === "TEXTAREA" || tag === "INPUT" || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (!state.flow && state.map === null) return;
   if (state.map !== null) {
     if (e.key === "Escape" && document.body.classList.contains("helping")) document.body.classList.remove("helping");
     else if (e.key === "Escape" && state.map) goMap("");
     return;
   }
+  if (e.key === "n" || e.key === "p") { e.preventDefault(); moveHit(e.key === "n" ? 1 : -1); return; }
   if (e.key === "ArrowDown" || e.key === "j") { e.preventDefault(); move(1); }
   else if (e.key === "ArrowUp" || e.key === "k") { e.preventDefault(); move(-1); }
   else if ((e.key === "Enter" || e.key === " ") && state.sel !== null) { e.preventDefault(); toggleStep(state.sel); }
@@ -1018,12 +1287,17 @@ let resizeTimer = 0;
 addEventListener("resize", () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => draw(true), 120); });
 function openHash() {
   const [id, sel] = decodeURIComponent(location.hash.replace(/^#/, "")).split("/");
-  if (!id || id === "map") openMap(sel);
+  const weight = f => DIFF.edits.filter(e => e.direct.includes(f.id)).length;
+  const first = DIFF && FLOWS.filter(f => TOUCH[f.id]).sort((a, b) => weight(b) - weight(a))[0];
+  if (DIFF && !first) noFlow();
+  else if (DIFF) openFlow(TOUCH[id] ? id : first.id, TOUCH[id] ? sel : undefined);
+  else if (!id || id === "map") openMap(sel);
   else openFlow(id, sel);
 }
 addEventListener("hashchange", openHash);
 const query = new URLSearchParams(location.search);
 if (query.has("shot")) { document.body.classList.add("shot"); document.documentElement.classList.add("shot"); }
 if (query.has("nospec")) document.body.classList.add("nospec");
+if (DIFF) drawChanges();
 openHash();
 </script></body></html>
