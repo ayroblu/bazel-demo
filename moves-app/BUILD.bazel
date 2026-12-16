@@ -1,0 +1,35 @@
+load("@build_bazel_rules_apple//apple:macos.bzl", "macos_application")
+load("@build_bazel_rules_swift//swift:swift.bzl", "swift_library")
+load("//swift-shared:concurrency.bzl", "SWIFT6_NONISOLATED_COPTS")
+load("//swift-shared:swift-ide.bzl", "ide")
+
+swift_library(
+    name = "lib",
+    srcs = glob(["*.swift"]),
+    copts = SWIFT6_NONISOLATED_COPTS,
+    module_name = "Moves",
+)
+
+macos_application(
+    name = "moves-app",
+    bundle_id = "com.ayroblu.moves",
+    bundle_name = "Moves",
+    infoplists = ["Resources/Info.plist"],
+    minimum_os_version = "15.4",
+    version = "//swift-shared:version",
+    visibility = ["//visibility:public"],
+    deps = [":lib"],
+)
+
+sh_binary(
+    name = "install",
+    srcs = ["tools/install.sh"],
+    data = [":moves-app"],
+)
+
+ide(
+    macos_xcode_targets = [":moves-app"],
+    targets = ["//moves-app"],
+    xcode_project_name = "moves-app",
+    xcode_targets = [],
+)
