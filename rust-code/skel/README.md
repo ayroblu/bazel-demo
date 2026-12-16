@@ -255,9 +255,16 @@ BEHAVIOUR: what happens
   way round.
 - A fn, component, type, constant or parameter that is the same but for its name is a rename:
   one line, and none for the places that use it. A fn that gains or loses a parameter is one
-  change with a count of the calls that were updated to match.
+  change that counts the calls updated to match and says what they pass for a new parameter. A
+  call that passes something else, or changed in any other way, is listed on its own.
 - Steps that moved into a new fn, or back out of a removed one, are one line that names the fn.
-- Arms of a `match` or `catch` are matched by their pattern, so reordering them is no change.
+  A new or removed fn is listed with its whole body.
+- Arms of a `match` or `catch` are matched by their pattern, so reordering them is no change,
+  unless two of them can fit the same value: then which one is tried first is reported.
+- What it does not report: a comment that is not attached to a declaration, and a difference
+  that the language itself ignores. A flow is "untouched" when it runs no changed line and uses
+  no changed type, constant or state field; it can still see state that a changed flow writes
+  differently.
 - When either file does not parse, it prints the parser's error and the lines of text that
   differ. When either fails `skel check`, it compares them anyway and warns.
 

@@ -1005,11 +1005,11 @@ function sides(rows) {
   return out;
 }
 function drawChanges() {
-  const d = DIFF, code = text => esc(text).replace(/`([^`]*)`/g, "<code>$1</code>"), words = ["behaviour", "data", "description"];
+  const d = DIFF, code = text => esc(text).replace(/`([^`]*)`/g, "<code>$1</code>"), words = ["behaviour", "data", "description", "", "comment"];
   const chip = (id, via) => '<a class="chip' + (via ? " via" : "") + '" data-go="' + esc(id) + '">' + esc(id) + "</a>";
   const cell = (side, c, paint, on) => '<div class="' + side + (c ? (on ? " on" : "") : " none") + '"' + (c ? ' style="padding-left:' + (8 + c[0] * 14) + 'px"' : "") + ">" + (c ? paint(c[1]) + (c[2] ? "<i>" + esc(c[2]) + "</i>" : "") : "") + "</div>";
   const card = (e, k) => {
-    const prose = e.cls === 2, paint = prose ? esc : text => paintLine(text, []).replace(/ data-kw="[^"]*"/g, ""), flow = e.direct[0] || e.via[0];
+    const prose = e.cls === 2 || e.cls === 4, paint = prose ? esc : text => paintLine(text, []).replace(/ data-kw="[^"]*"/g, ""), flow = e.direct[0] || e.via[0];
     const told = mark => { const text = e.rows.filter(row => row[0] === mark).map(row => row[2]).join(" "); return text ? [0, text, ""] : null; };
     const rows = (prose ? [[told("-"), told("+"), true]] : sides(e.rows)).filter(([l, r]) => l || r).map(([l, r, on]) => cell("l", l, paint, on) + cell("r", r, paint, on)).join("");
     return '<article class="ed' + (prose ? " prose" : "") + '" id="e' + k + '" data-edit="' + k + '"' + (flow ? ' data-flow="' + esc(flow) + '"' : "") + "><header><b>" + esc(e.title) + "</b><i>" + words[e.cls] + "</i><span>" + esc(e.place) + "</span></header>" +
@@ -1031,7 +1031,7 @@ function drawChanges() {
     (d.edits.length ? d.summary.map(line => '<p class="lead">' + esc(line) + "</p>").join("") : '<p class="lead">No change in meaning: only layout, order or free-standing comments differ.</p>') +
     groups.map(g => '<section class="grp"><h2>' + (g.flows.length ? "Affects " + [...g.flows.filter(id => g.direct.has(id)), ...g.flows.filter(id => !g.direct.has(id))].map(id => chip(id, !g.direct.has(id))).join("") : "Not run by any flow") + "</h2>" + g.cards + "</section>").join("") +
     (list(3).length ? '<section class="grp"><h2>Same thing, new name or place</h2><ul>' + list(3).map(plain).join("") + "</ul></section>" : "") +
-    (list(4).length ? '<details class="grp"><summary>Comments and code references · ' + list(4).length + "</summary><ul>" + list(4).map(plain).join("") + "</ul></details>" : "") +
+    (list(4).length ? '<details class="grp"><summary>Comments and code references · ' + list(4).length + "</summary><ul>" + list(4).filter(([e]) => !e.rows.length).map(plain).join("") + "</ul>" + list(4).filter(([e]) => e.rows.length).map(([e, k]) => card(e, k)).join("") + "</details>" : "") +
     '<p class="sum" style="margin-top:26px">' + (d.flows - Object.keys(TOUCH).length) + " of " + d.flows + " flows are untouched.</p>";
   const direct = FLOWS.filter(f => d.edits.some(e => e.direct.includes(f.id))), via = FLOWS.filter(f => TOUCH[f.id] && !direct.includes(f));
   document.getElementById("flowBar").innerHTML = (direct.length ? "<span>Affected flows</span>" + direct.map(f => chip(f.id)).join("") + (via.length ? "<span>through " + (direct.length === 1 ? "it" : "them") + "</span>" + via.map(f => chip(f.id, true)).join("") : "") : "") +

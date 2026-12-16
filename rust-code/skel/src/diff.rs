@@ -81,6 +81,7 @@ pub fn compare(before: &Spec, after: &Spec) -> Report {
         edits: Vec::new(),
         ghosts: Vec::new(),
         resigned: Vec::new(),
+        usual: HashMap::new(),
         follow: Vec::new(),
         moves: Moves::default(),
     };
@@ -143,15 +144,6 @@ pub fn text(report: &Report) -> String {
         out += &format!("\n{}: {about}\n", title.to_uppercase());
         let mut last: Option<(&[String], &[String])> = None;
         for edit in edits {
-            if class == Class::Docs {
-                out += &format!(
-                    "  {} ({}): {}\n",
-                    edit.title,
-                    edit.place,
-                    edit.says.join("; ")
-                );
-                continue;
-            }
             let pad = 78usize.saturating_sub(edit.title.chars().count() + edit.place.len());
             out += &format!(
                 "\n  {}{}{}\n",
@@ -176,7 +168,7 @@ pub fn text(report: &Report) -> String {
             if !edit.used.is_empty() {
                 out += &format!("    used in {}\n", list(&edit.used));
             }
-            if class == Class::Restructured {
+            if class == Class::Restructured || class == Class::Docs {
                 continue;
             }
             let now = (edit.direct.as_slice(), edit.via.as_slice());
@@ -367,6 +359,7 @@ struct Item {
 
 struct Node {
     sort: &'static str,
+    clash: Vec<(String, String)>,
     toks: Vec<String>,
     full: String,
     show: String,
@@ -423,6 +416,7 @@ struct D<'a> {
     was: Option<&'a Node>,
     kept: Vec<&'a Node>,
     limbs: Vec<DL<'a>>,
+    swapped: Vec<(&'a Limb, &'a Limb)>,
     moved: bool,
 }
 
@@ -438,7 +432,8 @@ struct Work<'a> {
     new: &'a Model,
     edits: Vec<Edit>,
     ghosts: Vec<Ghost>,
-    resigned: Vec<String>,
+    resigned: Vec<Resign>,
+    usual: HashMap<String, Vec<String>>,
     follow: Vec<(String, String)>,
     moves: Moves,
 }
@@ -448,6 +443,14 @@ struct Moves {
     into: HashMap<String, String>,
     from: HashMap<String, String>,
     old: HashMap<String, String>,
+}
+
+struct Resign {
+    key: String,
+    owner: String,
+    name: String,
+    old: Vec<String>,
+    new: Vec<String>,
 }
 
 struct Place<'a> {
@@ -730,14 +733,8 @@ impl Reader<'_> {
         let per = actor.key.as_ref().map_or(String::new(), |key| {
             format!("{}: {}", key.name, type_text(&key.ty))
         });
-        let guards = actor
-            .methods
-            .iter()
-            .filter_map(|decl| self.guard(decl, actor));
-        let guard = guards
-            .map(|decl| decl.sig.name.clone())
-            .next()
-            .unwrap_or_default();
+        let named = actor.guard.as_ref().map(|(name, _)| name.clone());
+        let guard = named.unwrap_or_default();
         let mut head = format!("{kind} {}", actor.name);
         if !per.is_empty() {
             head += &format!(" per {per}");
@@ -790,7 +787,11 @@ impl Reader<'_> {
     fn guard<'a>(&self, decl: &FnDecl, actor: &'a ActorDecl) -> Option<&'a FnDecl> {
         let first = decl.body.as_ref()?.first()?;
         let span = match first {
-            Stmt::Expr(expr) if expr.span.lo < decl.sig.span.lo => expr.span,
+            Stmt::Expr(expr)
+                if expr.span.file != decl.sig.span.file || expr.span.lo < decl.sig.span.lo =>
+            {
+                expr.span
+            }
             _ => return None,
         };
         let text = &self.spec.sources[span.file].text[span.lo..span.hi];
@@ -1008,9 +1009,19 @@ impl Reader<'_> {
         if limbs.iter().any(|limb| limb.tab == 1) {
             arms.sort();
         }
-        let full = format!("{}{}", toks.join(SEP), arms.concat());
+        let clash: Vec<(String, String)> = overlaps(stmt)
+            .into_iter()
+            .filter(|(_, second)| *second < limbs.len())
+            .map(|(first, second)| (limbs[first].key.clone(), limbs[second].key.clone()))
+            .collect();
+        let order: Vec<String> = clash
+            .iter()
+            .map(|(first, second)| format!("{SEP}<{SEP}{first}{SEP}{second}"))
+            .collect();
+        let full = format!("{}{}{}", toks.join(SEP), arms.concat(), order.concat());
         Node {
             sort,
+            clash,
             toks,
             full,
             show,
@@ -1083,7 +1094,15 @@ impl Work<'_> {
         for item in new.items.iter().filter(|item| item.sort == Sort::Fn) {
             match old.find(Sort::Fn, &item.key) {
                 Some(was) if was.facts.params != item.facts.params => {
-                    self.resigned.push(item.name.clone())
+                    let names =
+                        |facts: &Facts| facts.params.iter().map(|(name, _)| name.clone()).collect();
+                    self.resigned.push(Resign {
+                        key: item.key.clone(),
+                        owner: item.owner.clone(),
+                        name: item.name.clone(),
+                        old: names(&was.facts),
+                        new: names(&item.facts),
+                    })
                 }
                 Some(_) => {}
                 None => carry(item, &mut self.moves.into),
@@ -1094,6 +1113,25 @@ impl Work<'_> {
         }
         for item in &old.items {
             carry(item, &mut self.moves.old);
+        }
+        let mut seen: Vec<(String, Vec<String>)> = Vec::new();
+        for item in new.items.iter().filter(|_| !self.resigned.is_empty()) {
+            let was = old
+                .find(item.sort, &item.key)
+                .and_then(|was| was.body.as_ref());
+            if let (Some(before), Some(after)) = (was, &item.body) {
+                let mut found = blocks(before, after);
+                settle(&mut found, &self.resigned, &item.owner, None, &mut seen);
+            }
+        }
+        for resign in &self.resigned {
+            let mine = seen.iter().filter(|(key, _)| *key == resign.key);
+            let values: Vec<&Vec<String>> = mine.map(|(_, values)| values).collect();
+            let times =
+                |wanted: &&&Vec<String>| values.iter().filter(|found| **found == **wanted).count();
+            if let Some(most) = values.iter().max_by_key(times) {
+                self.usual.insert(resign.key.clone(), (*most).clone());
+            }
         }
         let fresh = |model: &Model, other: &Model, item: &Item| {
             let part = model.find(Sort::Part, &item.owner);
@@ -1133,26 +1171,27 @@ impl Work<'_> {
                 });
             }
         }
-        for name in self.resigned.clone() {
-            let callers: Vec<String> = unique(
-                self.follow
-                    .iter()
-                    .filter(|(to, _)| *to == name)
-                    .map(|(_, from)| from),
-            );
-            let calls = self.follow.iter().filter(|(to, _)| *to == name).count();
+        for (name, usual) in self.usual.clone() {
+            let sites = self.follow.iter().filter(|(to, _)| *to == name);
+            let callers: Vec<String> = unique(sites.clone().map(|(_, from)| from));
+            let calls = sites.count();
             let mine = |edit: &&mut Edit| {
                 let item = edit.seeds.first().and_then(|key| new.find(Sort::Fn, key));
+                let signed = edit
+                    .rows
+                    .first()
+                    .is_some_and(|row| row.text.contains("fn "));
                 edit.class == Class::Behaviour
-                    && edit
-                        .rows
-                        .first()
-                        .is_some_and(|row| row.text.contains("fn "))
-                    && item.is_some_and(|item| item.name == name)
+                    && signed
+                    && item.is_some_and(|item| item.key == name)
+            };
+            let each = match usual.is_empty() {
+                true => String::new(),
+                false => format!("; in each, {}", usual.join(" and ")),
             };
             for edit in self.edits.iter_mut().filter(mine).filter(|_| calls > 0) {
                 edit.says.push(format!(
-                    "{} updated to match, in {}",
+                    "{} updated to match, in {}{each}",
                     count(calls, "call"),
                     list(&callers)
                 ));
@@ -1230,7 +1269,10 @@ impl Work<'_> {
         match (&was.body, &item.body) {
             (Some(before), Some(after)) => {
                 let mut found = blocks(before, after);
-                let sites = settle(&mut found, &self.resigned);
+                let mut sites = Vec::new();
+                let usual = Some(&self.usual);
+                settle(&mut found, &self.resigned, &item.owner, usual, &mut sites);
+                let sites = sites.into_iter().map(|(name, _)| name);
                 self.follow
                     .extend(sites.into_iter().map(|name| (name, item.title.clone())));
                 rows_of(&found, 0, &self.moves, &mut edit.rows);
@@ -1385,10 +1427,27 @@ impl Work<'_> {
         let line = if gone { 0 } else { item.line };
         let mut edit = self.edit(class, model, item, gone);
         edit.rows.push(row(mark, 0, &item.head, "", line));
-        if item.sort == Sort::Part {
-            let members = item.parts.iter();
-            edit.rows
-                .extend(members.map(|(_, _, show)| row(mark, 1, show, "", line)));
+        let inside = |found: &&Item| {
+            item.sort == Sort::Part
+                && found.owner == item.key
+                && matches!(found.sort, Sort::State | Sort::Fn)
+        };
+        let none = HashSet::new();
+        for found in model.items.iter().filter(inside) {
+            let line = if gone { 0 } else { found.line };
+            edit.rows.push(row(mark, 1, &found.head, "", line));
+            for node in found.body.iter().flatten() {
+                whole(node, mark, 2, &none, "", &mut edit.rows);
+            }
+        }
+        for node in item.body.iter().flatten() {
+            let more = if node.limbs.is_empty() { "" } else { " ..." };
+            match !gone && self.moves.old.contains_key(&node.full) {
+                true => edit
+                    .rows
+                    .push(row(' ', 1, &format!("{}{more}", node.show), "", node.line)),
+                false => whole(node, mark, 1, &none, "", &mut edit.rows),
+            }
         }
         let what = match (item.sort, item.facts.entry, &item.body) {
             (Sort::Fn, true, Some(body)) => format!("flow, {}", count(steps(body), "step")),
@@ -1444,6 +1503,7 @@ fn plain<'a>(mark: Mark, node: &'a Node) -> D<'a> {
         was: None,
         kept: Vec::new(),
         limbs: Vec::new(),
+        swapped: Vec::new(),
         moved: false,
     }
 }
@@ -1715,6 +1775,47 @@ fn lead(stmt: &Stmt) -> Option<&Expr> {
     }
 }
 
+fn overlaps(stmt: &Stmt) -> Vec<(usize, usize)> {
+    let pairs = |count: usize, clash: &dyn Fn(usize, usize) -> bool| -> Vec<(usize, usize)> {
+        let all =
+            (0..count).flat_map(|first| (first + 1..count).map(move |second| (first, second)));
+        all.filter(|(first, second)| clash(*first, *second))
+            .collect()
+    };
+    match (lead(stmt), stmt) {
+        (
+            Some(Expr {
+                kind: ExprKind::Catch(_, arms),
+                ..
+            }),
+            _,
+        ) => pairs(arms.len(), &|a, b| {
+            let (first, second) = (&arms[a].errors, &arms[b].errors);
+            first.is_empty() || second.is_empty() || first.iter().any(|name| second.contains(name))
+        }),
+        (_, Stmt::Match { arms, .. }) if !conditional(stmt) => pairs(arms.len(), &|a, b| {
+            let (first, second) = (&arms[a].pats, &arms[b].pats);
+            first
+                .iter()
+                .any(|one| second.iter().any(|other| unify(one, other)))
+        }),
+        _ => Vec::new(),
+    }
+}
+
+fn unify(a: &Pat, b: &Pat) -> bool {
+    let all = |one: &[Pat], other: &[Pat]| {
+        one.len() != other.len() || one.iter().zip(other).all(|(x, y)| unify(x, y))
+    };
+    match (a, b) {
+        (Pat::Wild(_) | Pat::Bind(..), _) | (_, Pat::Wild(_) | Pat::Bind(..)) => true,
+        (Pat::Ctor(one, subs, _), Pat::Ctor(other, more, _)) => one == other && all(subs, more),
+        (Pat::Tuple(subs, _), Pat::Tuple(more, _)) => all(subs, more),
+        (Pat::Bool(one, _), Pat::Bool(other, _)) => one == other,
+        _ => true,
+    }
+}
+
 fn conditional(stmt: &Stmt) -> bool {
     match stmt {
         Stmt::Match { arms, span, .. } => {
@@ -1890,38 +1991,30 @@ fn blocks<'a>(old: &'a [Node], new: &'a [Node]) -> Vec<D<'a>> {
     out
 }
 
-fn settle(list: &mut [D], names: &[String]) -> Vec<String> {
-    let mut out = Vec::new();
+fn settle(
+    list: &mut [D],
+    resigned: &[Resign],
+    home: &str,
+    usual: Option<&HashMap<String, Vec<String>>>,
+    out: &mut Vec<(String, Vec<String>)>,
+) {
     for found in list.iter_mut() {
         for limb in &mut found.limbs {
-            out.extend(settle(&mut limb.body, names));
+            settle(&mut limb.body, resigned, home, usual, out);
         }
         let Some(was) = found.was.filter(|_| found.mark == Mark::Edit) else {
             continue;
         };
-        let bare = |toks: &[String], name: &str| {
-            let (mut kept, mut depth) = (Vec::new(), 0);
-            for (at, tok) in toks.iter().enumerate() {
-                let opens = tok == "(" && (depth > 0 || at > 0 && toks[at - 1] == name);
-                if depth == 0 || opens && depth == 0 {
-                    kept.push(tok.clone());
-                }
-                if opens || depth > 0 && tok == "(" {
-                    depth += 1;
-                } else if depth > 0 && tok == ")" {
-                    depth -= 1;
-                    if depth == 0 {
-                        kept.push(tok.clone());
-                    }
-                }
-            }
-            kept
+        let fits = |resign: &Resign| {
+            let values = updated(&was.toks, &found.node.toks, resign, home)?;
+            let wanted = usual.map_or(true, |usual| usual.get(&resign.key) == Some(&values));
+            wanted.then_some((resign.key.clone(), values))
         };
-        if let Some(name) = names
-            .iter()
-            .find(|name| bare(&was.toks, name) == bare(&found.node.toks, name))
-        {
-            out.push(name.clone());
+        let Some(site) = resigned.iter().find_map(fits) else {
+            continue;
+        };
+        out.push(site);
+        if usual.is_some() {
             let inside = found
                 .limbs
                 .iter()
@@ -1929,7 +2022,85 @@ fn settle(list: &mut [D], names: &[String]) -> Vec<String> {
             found.mark = if inside { Mark::Deep } else { Mark::Same };
         }
     }
-    out
+}
+
+fn updated(was: &[String], now: &[String], resign: &Resign, home: &str) -> Option<Vec<String>> {
+    let (rest, before) = calls(was, resign, home);
+    let (other, after) = calls(now, resign, home);
+    if rest != other || before.is_empty() || before.len() != after.len() {
+        return None;
+    }
+    let mut values = Vec::new();
+    for (old, new) in before.iter().zip(&after) {
+        if old.len() != resign.old.len() || new.len() != resign.new.len() {
+            return None;
+        }
+        for (at, name) in resign.new.iter().enumerate() {
+            match resign.old.iter().position(|found| found == name) {
+                Some(place) if old[place] != new[at] => return None,
+                Some(_) => {}
+                None => values.push(format!("{name} is `{}`", new[at].concat())),
+            }
+        }
+    }
+    Some(values)
+}
+
+fn calls(toks: &[String], resign: &Resign, home: &str) -> (Vec<String>, Vec<Vec<Vec<String>>>) {
+    let (mut rest, mut found) = (Vec::new(), Vec::new());
+    let on = |at: usize| {
+        let mut at = at
+            .checked_sub(1)
+            .filter(|dot| toks[*dot] == ".")?
+            .checked_sub(1)?;
+        let mut depth = 0;
+        while toks[at] == "]" || depth > 0 {
+            depth += match toks[at].as_str() {
+                "]" => 1,
+                "[" => -1,
+                _ => 0,
+            };
+            at = at.checked_sub(1)?;
+        }
+        Some(toks[at].as_str())
+    };
+    let mine = |at: usize| match (at > 0 && toks[at - 1] == ".", on(at)) {
+        (true, receiver) => receiver == Some(resign.owner.as_str()),
+        (false, _) => resign.owner == home || resign.owner.is_empty(),
+    };
+    let mut at = 0;
+    while at < toks.len() {
+        rest.push(toks[at].clone());
+        let called = toks[at] == resign.name && toks.get(at + 1).is_some_and(|tok| tok == "(");
+        let opens = called && mine(at);
+        at += 1;
+        if !opens {
+            continue;
+        }
+        let (mut args, mut depth) = (vec![Vec::new()], 1);
+        at += 1;
+        while at < toks.len() && depth > 0 {
+            let tok = &toks[at];
+            at += 1;
+            match tok.as_str() {
+                "(" | "[" | "{" => depth += 1,
+                ")" | "]" | "}" => depth -= 1,
+                _ => {}
+            }
+            match (depth, tok.as_str()) {
+                (0, _) => {}
+                (1, ",") => args.push(Vec::new()),
+                _ => args
+                    .iter_mut()
+                    .last()
+                    .into_iter()
+                    .for_each(|arg| arg.push(tok.clone())),
+            }
+        }
+        args.retain(|arg| !arg.is_empty());
+        found.push(args);
+    }
+    (rest, found)
 }
 
 fn rows_of(list: &[D], depth: usize, moves: &Moves, out: &mut Vec<Row>) {
@@ -2010,10 +2181,28 @@ fn rows_of(list: &[D], depth: usize, moves: &Moves, out: &mut Vec<Row>) {
                         out.push(row('-', depth, &was.show, "", 0));
                         out.push(row('+', depth, &found.node.show, "", found.node.line));
                     }
-                    None if inner.is_empty() => continue,
+                    None if inner.is_empty() && found.swapped.is_empty() => continue,
                     None => out.push(row(' ', depth, &found.node.show, "", found.node.line)),
                 }
                 out.extend(inner);
+                for (first, second) in &found.swapped {
+                    out.push(row('-', depth + 1, &format!("{} ...", second.label), "", 0));
+                    out.push(row('-', depth + 1, &format!("{} ...", first.label), "", 0));
+                    out.push(row(
+                        '+',
+                        depth + 1,
+                        &format!("{} ...", first.label),
+                        "",
+                        first.line,
+                    ));
+                    out.push(row(
+                        '+',
+                        depth + 1,
+                        &format!("{} ...", second.label),
+                        "",
+                        second.line,
+                    ));
+                }
             }
         }
     }
@@ -2021,6 +2210,13 @@ fn rows_of(list: &[D], depth: usize, moves: &Moves, out: &mut Vec<Row>) {
 
 fn says(list: &[D], out: &mut Vec<String>) {
     for found in list {
+        for (first, second) in &found.swapped {
+            out.push(format!(
+                "`{}` is now tried before `{}`, and a value can fit both",
+                first.label.trim_end_matches(" =>"),
+                second.label.trim_end_matches(" =>")
+            ));
+        }
         let head = &found.node.show;
         let first = found.kept.first().map(|node| short(&node.show));
         let more = match found.kept.len() {
@@ -2116,7 +2312,7 @@ fn trace(
             Mark::Del if found.moved => {}
             Mark::Del => ghosts.push(ghost(format!("{}{}", found.node.show, more(found.node)))),
             Mark::Edit | Mark::Deep => {
-                if found.mark == Mark::Edit {
+                if found.mark == Mark::Edit || !found.swapped.is_empty() {
                     marks.push((place.file, found.node.line, '~'));
                 }
                 for limb in &found.limbs {
@@ -2387,11 +2583,19 @@ fn deep<'a>(was: &'a Node, now: &'a Node, mark: Mark) -> D<'a> {
         body: Vec::new(),
     });
     limbs.extend(gone);
+    let limb = |node: &'a Node, key: &str| node.limbs.iter().find(|limb| limb.key == key);
+    let place = |key: &str| was.limbs.iter().position(|limb| limb.key == key);
+    let flipped = now.clash.iter().filter(
+        |(first, second)| matches!((place(first), place(second)), (Some(a), Some(b)) if a > b),
+    );
     D {
         mark,
         node: now,
         was: Some(was),
         kept: Vec::new(),
+        swapped: flipped
+            .filter_map(|(first, second)| Some((limb(now, first)?, limb(now, second)?)))
+            .collect(),
         limbs,
         moved: false,
     }
@@ -2406,7 +2610,7 @@ fn dirty(list: &[D]) -> bool {
     };
     list.iter().any(|found| match found.mark {
         Mark::Same => false,
-        Mark::Deep => inside(found),
+        Mark::Deep => inside(found) || !found.swapped.is_empty(),
         _ => true,
     })
 }
