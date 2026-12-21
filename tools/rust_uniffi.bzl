@@ -55,16 +55,25 @@ def rust_uniffi_bindgen(name, srcs, deps = [], module_name = None, extra_module_
 
     native.genrule(
         name = name + "-wasm-bindings",
-        srcs = [":%s-shared-lib" % name, ":%s-cargo" % name],
+        srcs = [
+            ":%s-shared-lib" % name,
+            ":%s-cargo" % name,
+            "@rules_rust//rust/toolchain:current_cargo_files",
+            "@rules_rust//rust/toolchain:current_rustc_files",
+            "@rules_rust//rust/toolchain:current_rustc_lib_files",
+        ],
         outs = _uniffi_wasm_outs([under_module_name] + extra_module_names),
         cmd = """
-            echo "--------- Processing $(SRCS)"
+            echo "--------- Processing $(location :%s-shared-lib) $(location :%s-cargo)"
             # Consider adding --config uniffi.toml
+            export CARGO="$$PWD/$(CARGO)" RUSTC="$$PWD/$(RUSTC)"
+            export PATH="$$(dirname "$$CARGO"):$$PATH"
             cp "$(location :%s-cargo)" .
             "$(location //tools:ubrn)" generate wasm bindings --library --ts-dir "$(@D)/ts" --cpp-dir "$(@D)/rs" "$(location :%s-shared-lib)"
-            tree "$(@D)"
+            find "$(@D)" -type f
             echo "---------"
-            """ % (name, name),
+            """ % (name, name, name, name),
+        toolchains = ["@rules_rust//rust/toolchain:current_rust_toolchain"],
         tools = ["//tools:ubrn"],
     )
 

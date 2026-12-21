@@ -85,4 +85,5 @@ common --@aspect_rules_ts//ts:skipLibCheck=honor_tsconfig
 # https://www.buildbuddy.io/blog/debugging-slow-bazel-builds
 startup --digest_function=BLAKE3
 common --nolegacy_important_outputs
+build --incompatible_strict_action_env
 
