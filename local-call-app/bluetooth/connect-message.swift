@@ -12,6 +12,7 @@ public nonisolated enum ConnectMessage: Equatable {
   case busy(callId: UUID)
   case silenced(callId: UUID)
   case transportPsm(callId: UUID, psm: UInt16)
+  case ring(callId: UUID)
 
   /// Pairing runs before there is a shared secret, so those two messages are
   /// the only ones accepted unauthenticated.
@@ -25,7 +26,7 @@ public nonisolated enum ConnectMessage: Equatable {
   var callId: UUID? {
     switch self {
     case .invite(let id, _), .cancel(let id), .accept(let id), .decline(let id), .busy(let id),
-      .silenced(let id), .transportPsm(let id, _):
+      .silenced(let id), .transportPsm(let id, _), .ring(let id):
       id
     case .pairRequest, .pairAccept, .pairDecline: nil
     }
@@ -125,6 +126,7 @@ public nonisolated enum ConnectCodec {
     case busy = 8
     case silenced = 9
     case transportPsm = 10
+    case ring = 11
   }
 
   private static func encode(_ message: ConnectMessage) -> Data {
@@ -162,6 +164,9 @@ public nonisolated enum ConnectCodec {
       body.append(Kind.transportPsm.rawValue)
       body.append(contentsOf: bytes(of: callId))
       body.append(contentsOf: bigEndian(psm))
+    case .ring(let callId):
+      body.append(Kind.ring.rawValue)
+      body.append(contentsOf: bytes(of: callId))
     }
     return body
   }
@@ -196,6 +201,8 @@ public nonisolated enum ConnectCodec {
     case .transportPsm:
       guard let callId = reader.uuid(), let psm = reader.take(2) else { return nil }
       return .transportPsm(callId: callId, psm: integer(UInt16.self, psm))
+    case .ring:
+      return reader.uuid().map { .ring(callId: $0) }
     }
   }
 

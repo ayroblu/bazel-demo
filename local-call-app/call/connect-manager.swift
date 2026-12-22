@@ -164,6 +164,7 @@ public nonisolated enum ConnectCallState: Equatable {
     pairedPeers = store.peers
     statusMessage = "Paired with \(request.name)"
     link.send(.pairAccept(name: link.localName), to: request.id)
+    Task { await RingAlarm.authorize() }
   }
 
   public func rename(_ peer: PairedPeer, to nickname: String) {
@@ -262,6 +263,8 @@ public nonisolated enum ConnectCallState: Equatable {
       log("connect peer answered", callId.uuidString)
       peerAccepted = true
       reportConnectedIfReady()
+    case .ring(let callId):
+      ring(callId: callId, from: frame.senderId)
     case .transportPsm:
       break
     }
@@ -309,6 +312,14 @@ public nonisolated enum ConnectCallState: Equatable {
       link.send(.busy(callId: callId), to: peerId)
     }
     teardown()
+  }
+
+  private func ring(callId: UUID, from peerId: UUID) {
+    guard let peer = store.peer(id: peerId) else { return }
+    Task { [weak self] in
+      let ringing = await RingAlarm.ring(from: peer.displayName)
+      self?.link.send(ringing ? .accept(callId: callId) : .decline(callId: callId), to: peerId)
+    }
   }
 
   private func handleOutgoingStarted(callId: UUID) {

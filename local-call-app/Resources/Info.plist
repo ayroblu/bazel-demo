@@ -12,6 +12,8 @@
 		</array>
 		<key>NSBluetoothAlwaysUsageDescription</key>
 		<string>Bluetooth is used to discover and connect to nearby iPhones for offline calls</string>
+		<key>NSAlarmKitUsageDescription</key>
+		<string>An alarm sounds when a paired device asks to find this one</string>
 		<key>UIBackgroundModes</key>
 		<array>
 			<string>audio</string>

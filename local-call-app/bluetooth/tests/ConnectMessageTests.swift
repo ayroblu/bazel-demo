@@ -22,6 +22,7 @@ final class ConnectCodecTests: XCTestCase {
       .silenced(callId: callId),
       .transportPsm(callId: callId, psm: 0x0081),
       .transportPsm(callId: callId, psm: 0xffff),
+      .ring(callId: callId),
     ]
     for message in messages {
       let data = ConnectCodec.seal(message, senderId: sender, secret: secret)

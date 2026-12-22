@@ -192,7 +192,7 @@ extension View {
         connect.respondToPairRequest(accept: false)
       }
     } message: {
-      Text("They will be able to call this device while the app is installed and in range")
+      Text("They will be able to call and ring this device while the app is installed and in range")
     }
   }
 
