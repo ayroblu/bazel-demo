@@ -310,8 +310,8 @@ import transport_protocol
     statsTask = nil
     guard !isPlayingDisconnectChime else { return }
     isPlayingDisconnectChime = true
-    audio.playChime {
-      Task { @MainActor [weak self] in
+    audio.playChime { [weak self] in
+      Task { @MainActor in
         self?.finishStopAudio()
       }
     }

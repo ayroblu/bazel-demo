@@ -10,7 +10,7 @@ public struct JotaiExampleView: View {
       .id(counterAtom(key))
       .onAppear {
         Task {
-          try await Task.sleep(for: .seconds(2))
+          try? await Task.sleep(for: .seconds(2))
           key = "second"
         }
       }

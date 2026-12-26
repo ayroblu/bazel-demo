@@ -148,14 +148,14 @@ public nonisolated struct Peer: Hashable {
     connection.setCaptureDelayProvider(captureDelayProvider)
     let box = SendableBox(connection)
     connection.setHandlers(
-      onReady: { identity in
-        Task { @MainActor [weak self] in
+      onReady: { [weak self] identity in
+        Task { @MainActor in
           self?.handleHello(identity: identity, connection: box.value)
         }
       },
       onData: nil,
-      onClosed: { reason in
-        Task { @MainActor [weak self] in
+      onClosed: { [weak self] reason in
+        Task { @MainActor in
           self?.handleClosed(reason: reason, connection: box.value)
         }
       })

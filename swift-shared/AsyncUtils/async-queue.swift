@@ -13,18 +13,18 @@ public nonisolated final class AsyncQueue: Sendable {
     }
     if isEmpty {
       Task {
-        try await runNext(f: f)
+        await runNext(f: f)
       }
     }
   }
 
-  private func runNext(f: (() -> Task<(), Error>)) async throws {
+  private func runNext(f: (() -> Task<(), Error>)) async {
     let task = f()
     await tryLog("AsyncQueue error:") { try await task.value }
     queue.withLock {
       _ = $0.popFirst()
     }
     guard let f = queue.withLock({ $0.first }) else { return }
-    try await runNext(f: f)
+    await runNext(f: f)
   }
 }

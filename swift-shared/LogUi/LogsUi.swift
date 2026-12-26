@@ -89,7 +89,7 @@ public struct LogsUi: View {
     return ZStack(alignment: .bottomTrailing) {
       // The invisible copy reserves the timestamp's width, so a long line wraps instead of
       // running underneath it.
-      (Text(logItem.text) + Text(" " + time).font(.footnote).foregroundColor(.clear))
+      Text("\(Text(logItem.text))\(Text(" " + time).font(.footnote).foregroundColor(.clear))")
         .frame(maxWidth: .infinity, alignment: .leading)
       Text(time)
         .font(.footnote)

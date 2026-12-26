@@ -1,0 +1,1 @@
+repo(features = ["swift.treat_warnings_as_errors"])

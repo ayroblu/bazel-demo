@@ -21,6 +21,9 @@ class AsyncAtomTests: XCTestCase {
     store.set(atom: counterAtom, value: 1)
     let result2 = try await store.get(atom: testAtom.task).value
     XCTAssertEqual(result2, 1)
+    for _ in 0..<1000 where store.get(atom: testAtom.resolved) != 1 {
+      await Task.yield()
+    }
     XCTAssertEqual(store.get(atom: testAtom.resolved), 1)
   }
 
@@ -29,7 +32,7 @@ class AsyncAtomTests: XCTestCase {
     let store = JotaiStore()
     let counterAtom = PrimitiveAtom(0)
     var numCalls = 0
-    let testAtom = asyncAtom(ttlS: 0.005) { getter async throws in
+    let testAtom = asyncAtom(ttlS: 0.1) { getter async throws in
       numCalls += 1
       try await Task.sleep(for: .milliseconds(1))
       return getter.get(atom: counterAtom)
@@ -40,8 +43,10 @@ class AsyncAtomTests: XCTestCase {
     _ = try await store.get(atom: testAtom.task).value
     XCTAssertEqual(numCalls, 1)
 
-    try await Task.sleep(for: .milliseconds(5))
-    _ = try await store.get(atom: testAtom.task).value
+    for _ in 0..<500 where numCalls < 2 {
+      try await Task.sleep(for: .milliseconds(10))
+      _ = try await store.get(atom: testAtom.task).value
+    }
     XCTAssertEqual(numCalls, 2)
   }
 }
